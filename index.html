@@ -82,6 +82,7 @@ tr.blank td.ops button{visibility:hidden}
 table.grid td input::placeholder{color:#d0c5b5;opacity:1;font-weight:400}
 .tablefoot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;color:var(--muted)}
 .tablefoot .warn{color:var(--red)}
+.tablefoot .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}
 kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;border-bottom-width:2px;border-radius:4px;padding:0 4px}
 
 /* 木目の向き（3択） */
@@ -178,6 +179,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .lead b{color:var(--brown-d)}
 .presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
 .presets .lab{font-size:12px;color:var(--muted);margin-right:2px}
+.presets .btns{display:contents}
 .listfoot{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 14px;margin-top:8px}
 .listfoot .tablefoot{flex:1;min-width:0;padding-top:4px}
 .listfoot button{flex:none}
@@ -202,14 +204,20 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .calcbar h2{margin:0}
 .calcbar .kerf strong{font-size:14px}
 
-/* タブレット・パソコン：③は横長の1行、①は表の右に「よく使うサイズ」を2×2で並べて右の空きを使う */
+/* タブレット・パソコン：③は横長の1行 */
 @media (min-width:761px){
   .calcbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:10px 12px 10px 18px}
   .calcbar .bigbtn{margin-left:auto;font-size:17px;padding:10px 30px;min-height:48px}
-  .sheetarea{display:grid;grid-template-columns:minmax(300px,520px) 290px;gap:12px 18px;align-items:start}
-  .sheetarea .presets{order:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
-  .sheetarea .presets .lab{grid-column:1/-1}
-  .sheetarea .presets button{padding:3px 6px;white-space:nowrap}
+}
+
+/* 合板：横幅に余裕があるときは、表の右に「よく使うサイズ」を置く。
+   見出し「よく使うサイズ：」は表の見出しの行と、4つのボタンは表の1行目（空の行）と同じ高さにそろえる */
+@media (min-width:940px){
+  .sheetarea{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,auto);gap:0 18px;align-items:start}
+  .sheetarea .presets{order:2;display:grid;grid-template-rows:35px auto;align-items:center;gap:0;margin:1px 0 0}
+  .sheetarea .presets .lab{padding-top:1px}
+  .sheetarea .presets .btns{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+  .sheetarea .presets button{white-space:nowrap}
 }
 
 /* ---- タブレット・スマホ（狭い画面） ---- */
@@ -343,10 +351,12 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
     <div class="sheetarea">
       <div class="presets">
         <span class="lab">よく使うサイズ：</span>
-        <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
-        <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
-        <button class="small ghost" type="button" data-preset="600,900">600×900</button>
-        <button class="small ghost" type="button" data-preset="450,900">450×900</button>
+        <span class="btns">
+          <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
+          <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
+          <button class="small ghost" type="button" data-preset="600,900">600×900</button>
+          <button class="small ghost" type="button" data-preset="450,900">450×900</button>
+        </span>
       </div>
       <div class="grid-wrap">
         <table class="grid sheets">
@@ -934,9 +944,10 @@ function updateMeta(kind){
       total += /^\d+$/.test(q) ? +q : (q === '' ? 1 : 0);
     }
   });
-  const how = '表のセルに直接入力するか、エクセル等でコピーした表を貼り付けてください。';
-  if (kind === 'sheet') $('#sheetCount').textContent = filled ? `合板 ${filled}種類` : `合板がまだありません。${how}（「よく使うサイズ」のボタンでも追加できます）`;
-  else $('#partCount').textContent = filled ? `部材 ${filled}種類・合計 ${total}枚` : `部材がまだありません。${how}`;
+  // 空のときの案内は文ごとに区切り、狭い画面でも「。」の後で折り返す（1〜2文字だけが次の行に落ちないように）
+  const empty = label => `<span class="sent">${label}がまだありません。</span><span class="sent">表のセルに直接入力するか、エクセル等でコピーした表を貼り付けてください。</span>`;
+  if (kind === 'sheet') $('#sheetCount').innerHTML = filled ? `合板 ${filled}種類` : empty('合板');
+  else $('#partCount').innerHTML = filled ? `部材 ${filled}種類・合計 ${total}枚` : empty('部材');
   const msgs = [];
   if (bad) msgs.push(`赤いセルが ${bad}か所あります。数字（枚数は1以上の整数）で入力してください。`);
   if (need) msgs.push(`黄色いセル（${need}か所）が空欄です。厚み・寸法を入力してください。`);
