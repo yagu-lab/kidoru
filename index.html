@@ -172,8 +172,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{background:transparent;color:#ffc98a;border:1px solid #ffc98a;min-height:30px;padding:2px 10px;font-size:13px}
 
-.colguide{font-size:12px;color:var(--muted);margin:-2px 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
-.colguide .appendnote{color:#8a6a45}
+.colguide{font-size:12px;color:var(--muted);margin:-2px 0 8px}
 .colguide b{color:#5d5144;font-weight:600}
 
 /* ---- タブレット・スマホ（狭い画面） ---- */
@@ -302,7 +301,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
       <button class="small ghost" type="button" data-preset="600,900">600×900</button>
       <button class="small ghost" type="button" data-preset="450,900">450×900</button>
     </div>
-    <p class="colguide" data-guide="sheet"></p>
+    <p class="colguide">列の順番：<b>厚み ｜ 長辺 ｜ 短辺</b>（長辺と短辺が逆でも、大きい方を長辺として読み取ります）</p>
     <div class="tblcol">
       <div class="grid-wrap">
         <table class="grid sheets">
@@ -324,7 +323,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
     <div class="toolbar pc-only">
       <span class="lab"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます</span>
     </div>
-    <p class="colguide" data-guide="part"></p>
+    <p class="colguide">列の順番：<b>部材名 ｜ 厚み ｜ 辺A ｜ 辺B ｜ 枚数 ｜ 木目の向き</b>（木目の向きは「A」「B」「自由」または空欄）</p>
     <div class="grid-wrap parts-wrap">
       <table class="grid parts">
         <thead><tr><th class="rn">#</th><th style="min-width:150px">部材名</th><th class="num" style="width:80px">厚み(mm)</th><th class="num" style="width:96px">辺A(mm)</th><th class="num" style="width:96px">辺B(mm)</th><th class="num" style="width:64px">枚数</th><th style="width:370px" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th style="width:66px"></th></tr></thead>
@@ -1062,13 +1061,6 @@ function bindTable(kind){
   });
 }
 
-// 「列の順番」の案内（表の上に表示）
-const COL_GUIDE = {
-  sheet: '列の順番：<b>厚み ｜ 長辺 ｜ 短辺</b>（長辺と短辺が逆でも、大きい方を長辺として読み取ります）',
-  part: '列の順番：<b>部材名 ｜ 厚み ｜ 辺A ｜ 辺B ｜ 枚数 ｜ 木目の向き</b>（木目の向きは「A」「B」「自由」または空欄）'
-};
-// スマホ・タブレットでは表を貼り付けることがまれなので、この注記はパソコンだけに出す（貼り付け自体はスマホでもできる）
-const APPEND_NOTE = '<span class="appendnote pc-only">※一番下の空の行に貼り付けると、入力済みの行の下に追加できます</span>';
 function clearList(kind){
   const label = kind === 'sheet' ? '合板' : '部材';
   if (!listOf(kind).some(x => !isBlankRow(kind, x))){ toast(`${label}の表は、すでに空です。`, false); return; }
@@ -1091,7 +1083,6 @@ function bindInputs(){
     renderInputs(); markStale();
     focusCell(bodyOf('sheet').rows[i], 't');               // 続けて厚みを入力できるように
   }));
-  document.querySelectorAll('[data-guide]').forEach(el => { el.innerHTML = `<span>${COL_GUIDE[el.dataset.guide]}</span>${APPEND_NOTE}`; });
   document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => clearList(b.dataset.clear)));
   $('#nameIn').addEventListener('keydown', e => {          // Enterで「保存する」
     if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); $('#nameDlg').close('ok'); }
