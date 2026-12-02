@@ -30,7 +30,7 @@ header h1{margin:0;flex:1 1 240px;display:flex;align-items:center;gap:10px;min-w
 .brand-ver{font-size:10px;font-weight:700;letter-spacing:.04em;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:1px 7px;opacity:.9}
 .brand-sub{font-size:11px;font-weight:500;letter-spacing:.12em;opacity:.85;margin-top:3px}
 header .tools{display:flex;gap:8px;flex-wrap:wrap}
-main{max-width:1100px;margin:0 auto;padding:16px 12px 60px}
+main{max-width:1000px;margin:0 auto;padding:16px 12px 60px}   /* 中身の幅：木取り図が読みやすく、部材の表がはみ出さない範囲でいちばん狭く */
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(80,50,20,.04),0 4px 16px rgba(80,50,20,.04)}
 .card h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
 .card h2 .no{background:var(--brown);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
@@ -202,27 +202,14 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 .calcbar h2{margin:0}
 .calcbar .kerf strong{font-size:14px}
 
-/* タブレット・パソコン：③を画面の下に付いてくる帯にする（入力の下の本来の場所で止まるので、表の最後の行や結果は隠さない） */
+/* タブレット・パソコン：③は横長の1行、①は表の右に「よく使うサイズ」を2×2で並べて右の空きを使う */
 @media (min-width:761px){
-  .calcbar{position:sticky;bottom:10px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:10px 12px 10px 18px;
-    border-color:#dccfb9;box-shadow:0 1px 2px rgba(80,50,20,.06),0 10px 32px rgba(80,50,20,.18)}
+  .calcbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:10px 12px 10px 18px}
   .calcbar .bigbtn{margin-left:auto;font-size:17px;padding:10px 30px;min-height:48px}
-  .help.up .helpbody{top:auto;bottom:calc(100% + 6px)}
-  #toast{bottom:96px}
-  /* 合板：表の右に「よく使うサイズ」を2×2で並べて、右の空きを使う */
   .sheetarea{display:grid;grid-template-columns:minmax(300px,520px) 290px;gap:12px 18px;align-items:start}
   .sheetarea .presets{order:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}
   .sheetarea .presets .lab{grid-column:1/-1}
   .sheetarea .presets button{padding:3px 6px;white-space:nowrap}
-}
-/* 広いパソコン：左右2列（左：作品名・①合板、右：②部材） */
-@media (min-width:1260px){
-  main{max-width:1320px}
-  .inputs{display:grid;grid-template-columns:360px minmax(0,1fr);gap:0 16px;align-items:start}
-  .sheetarea{display:block}
-  .sheetarea .presets{margin:0 0 10px}
-  .inputs .projbar{flex-wrap:nowrap}
-  .inputs .projbar input{flex:1 1 0}
 }
 
 /* ---- タブレット・スマホ（狭い画面） ---- */
@@ -327,7 +314,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.02</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.03</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -337,80 +324,72 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 </header>
 
 <main>
-  <!-- パソコンでは左右2列（左：作品名・①合板、右：②部材）。狭い画面では1列 -->
-  <div class="inputs">
-    <div class="col-side">
-      <section class="card input projbar">
-        <label for="title">作品名</label>
-        <input id="title" type="text" autocomplete="off" maxlength="40" placeholder="例：本棚、作業台">
-        <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
-          <div class="helpbody"><p>※入力した作品名は、保存するときのファイル名や、印刷・PDFのタイトルに使われます（空欄のままでもかまいません）。</p></div>
-        </details>
-      </section>
+  <section class="card input projbar">
+    <label for="title">作品名</label>
+    <input id="title" type="text" autocomplete="off" maxlength="40" placeholder="例：本棚、作業台">
+    <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+      <div class="helpbody"><p>※入力した作品名は、保存するときのファイル名や、印刷・PDFのタイトルに使われます（空欄のままでもかまいません）。</p></div>
+    </details>
+  </section>
 
-      <section class="card input">
-        <div class="cardhead">
-          <h2><span class="no">1</span>使う合板を登録する</h2>
-          <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
-            <div class="helpbody"><p>お店で買う（または手持ちの）合板のサイズです。<b>木目は長辺の方向</b>として計算します。同じ厚みで複数のサイズを入れると、無駄の少ない組み合わせを自動で選びます。</p></div>
-          </details>
-        </div>
-        <p class="lead"><b>木目は長辺の方向</b>として計算します。</p>
-        <div class="sheetarea">
-          <div class="presets">
-            <span class="lab">よく使うサイズ：</span>
-            <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
-            <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
-            <button class="small ghost" type="button" data-preset="600,900">600×900</button>
-            <button class="small ghost" type="button" data-preset="450,900">450×900</button>
-          </div>
-          <div class="grid-wrap">
-            <table class="grid sheets">
-              <thead><tr><th class="rn">#</th><th class="num">厚み(mm)</th><th class="num" title="木目が走る方向の辺です">長辺(mm)<span class="sub">＝木目</span></th><th class="num">短辺(mm)</th><th class="opcol"></th></tr></thead>
-              <tbody id="sheetRows"></tbody>
-            </table>
-          </div>
-        </div>
-        <div class="listfoot">
-          <div class="tablefoot"><span id="sheetCount"></span><span id="sheetWarn" class="warn"></span></div>
-          <button type="button" class="small danger" data-clear="sheet">合板をすべて消す</button>
-        </div>
-      </section>
+  <section class="card input">
+    <div class="cardhead">
+      <h2><span class="no">1</span>使う合板を登録する</h2>
+      <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+        <div class="helpbody"><p>お店で買う（または手持ちの）合板のサイズです。<b>木目は長辺の方向</b>として計算します。同じ厚みで複数のサイズを入れると、無駄の少ない組み合わせを自動で選びます。</p></div>
+      </details>
     </div>
-
-    <div class="col-main">
-      <section class="card input">
-        <div class="cardhead">
-          <h2><span class="no">2</span>切り出したい部材を入力する</h2>
-          <details class="help wide"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
-            <div class="helpbody">
-              <p>辺A・辺Bはどちらに大きい数字を入れてもかまいません。厚みが同じ合板から切り出します。</p>
-              <p><b>木目の向き</b>：合板の長辺（＝木目の方向）に、部材の<b>辺A</b>と<b>辺B</b>のどちらを沿わせるかを選びます。「自由」は回転してもよい部材です（材料をいちばん節約できます）。</p>
-              <p class="pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます</p>
-            </div>
-          </details>
-        </div>
-        <div class="grid-wrap parts-wrap">
-          <table class="grid parts">
-            <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="opcol"></th></tr></thead>
-            <tbody id="partRows"></tbody>
-          </table>
-        </div>
-        <div class="listfoot">
-          <div class="tablefoot"><span id="partCount"></span><span id="partWarn" class="warn"></span></div>
-          <button type="button" class="small danger" data-clear="part">部材をすべて消す</button>
-        </div>
-      </section>
+    <p class="lead"><b>木目は長辺の方向</b>として計算します。</p>
+    <div class="sheetarea">
+      <div class="presets">
+        <span class="lab">よく使うサイズ：</span>
+        <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
+        <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
+        <button class="small ghost" type="button" data-preset="600,900">600×900</button>
+        <button class="small ghost" type="button" data-preset="450,900">450×900</button>
+      </div>
+      <div class="grid-wrap">
+        <table class="grid sheets">
+          <thead><tr><th class="rn">#</th><th class="num">厚み(mm)</th><th class="num" title="木目が走る方向の辺です">長辺(mm)<span class="sub">＝木目</span></th><th class="num">短辺(mm)</th><th class="opcol"></th></tr></thead>
+          <tbody id="sheetRows"></tbody>
+        </table>
+      </div>
     </div>
-  </div>
+    <div class="listfoot">
+      <div class="tablefoot"><span id="sheetCount"></span><span id="sheetWarn" class="warn"></span></div>
+      <button type="button" class="small danger" data-clear="sheet">合板をすべて消す</button>
+    </div>
+  </section>
+  <section class="card input">
+    <div class="cardhead">
+      <h2><span class="no">2</span>切り出したい部材を入力する</h2>
+      <details class="help wide"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+        <div class="helpbody">
+          <p>辺A・辺Bはどちらに大きい数字を入れてもかまいません。厚みが同じ合板から切り出します。</p>
+          <p><b>木目の向き</b>：合板の長辺（＝木目の方向）に、部材の<b>辺A</b>と<b>辺B</b>のどちらを沿わせるかを選びます。「自由」は回転してもよい部材です（材料をいちばん節約できます）。</p>
+          <p class="pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます</p>
+        </div>
+      </details>
+    </div>
+    <div class="grid-wrap parts-wrap">
+      <table class="grid parts">
+        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="opcol"></th></tr></thead>
+        <tbody id="partRows"></tbody>
+      </table>
+    </div>
+    <div class="listfoot">
+      <div class="tablefoot"><span id="partCount"></span><span id="partWarn" class="warn"></span></div>
+      <button type="button" class="small danger" data-clear="part">部材をすべて消す</button>
+    </div>
+  </section>
 
-  <!-- ③ パソコン・タブレットでは、入力中ずっと画面の下に付いてくる帯（結果の手前で止まるので、結果や図には重ならない） -->
+  <!-- ③ ②のすぐ下に置く、刃幅と計算ボタンのカード -->
   <section class="card input calcbar">
     <h2><span class="no">3</span>カット設定と計算</h2>
     <div class="kerf">
       <strong>刃幅（チップソー）</strong>
       <input id="kerf" type="text" inputmode="decimal" value="3"> mm
-      <details class="help up"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+      <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
         <div class="helpbody"><p>パネルソーや丸鋸で1回切るごとに、刃の厚みの分だけ材料が削れて無くなります。お使いの刃に合わせて変更してください。</p></div>
       </details>
     </div>
@@ -425,7 +404,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.02 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.03 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -482,7 +461,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
         <p>入力や印刷はパソコンがおすすめですが、iPhone・iPadでも、作った木取り図の確認や、お店でカット依頼書を見せるときなどに便利に使えます。使うときは、<b>ホーム画面に追加して、アイコンから開く</b>のが基本です。アプリのように画面いっぱいで開き、<b>電波が届かない場所でも</b>使えます。</p>
         <ol class="steps">
           <li><b>Safari</b> でこのページを開きます。</li>
-          <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印が出たマーク）を押します。</li>
+          <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印が出たマーク）を押します。見当たらないときは、「…」のボタンを押すと出てきます。</li>
           <li>「<b>ホーム画面に追加</b>」を選び、右上の「追加」を押します。</li>
           <li>次からは、<b>ホーム画面のKIDORUアイコンから</b>開きます。</li>
         </ol>
@@ -956,7 +935,7 @@ function updateMeta(kind){
     }
   });
   const how = '表のセルに直接入力するか、エクセル等でコピーした表を貼り付けてください。';
-  if (kind === 'sheet') $('#sheetCount').textContent = filled ? `合板 ${filled}種類` : `合板がまだありません。${how}（上の「よく使うサイズ」のボタンでも追加できます）`;
+  if (kind === 'sheet') $('#sheetCount').textContent = filled ? `合板 ${filled}種類` : `合板がまだありません。${how}（「よく使うサイズ」のボタンでも追加できます）`;
   else $('#partCount').textContent = filled ? `部材 ${filled}種類・合計 ${total}枚` : `部材がまだありません。${how}`;
   const msgs = [];
   if (bad) msgs.push(`赤いセルが ${bad}か所あります。数字（枚数は1以上の整数）で入力してください。`);
@@ -1157,6 +1136,15 @@ function bindInputs(){
   $('#btnCalc').addEventListener('click', calcAndShow);
   // 「？ 説明」は、ほかの場所を押すか Esc キーで閉じる（開くのはいつも1つだけ）
   const helps = [...document.querySelectorAll('details.help')];
+  // 吹き出しが画面の端で切れそうなときは、内側へずらす
+  helps.forEach(d => d.addEventListener('toggle', () => {
+    const body = d.querySelector('.helpbody');
+    body.style.transform = '';
+    if (!d.open) return;
+    const r = body.getBoundingClientRect(), m = 8;
+    const shift = r.left < m ? m - r.left : (r.right > innerWidth - m ? innerWidth - m - r.right : 0);
+    if (shift) body.style.transform = `translateX(${shift}px)`;
+  }));
   document.addEventListener('click', e => helps.forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; }));
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -1239,7 +1227,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.02',
+    app: 'KIDORU Ver.1.03',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1390,8 +1378,8 @@ const PRINT_BAR = `<div class="actions no-print"><button type="button" class="pr
 const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.02 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.02 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.03 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.03 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
