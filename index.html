@@ -1,0 +1,1661 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a5a2b">
+<meta name="description" content="合板から部材を無駄なく切り出す「木取り図」を自動で作るツール。必要な合板の枚数、カット線、A4のカット依頼書まで。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><rect x='1.5' y='1.5' width='31' height='31' rx='7' fill='%23f3e6d0' stroke='%238a5a2b' stroke-width='2'/><path d='M6 9h22M6 15h22M6 21h22M6 27h22' stroke='%23d9c4a2' stroke-width='1.2'/><path d='M19 4.5v25M4.5 17.5h14.5' stroke='%23d6281b' stroke-width='2.4' stroke-dasharray='3 2'/></svg>">
+<!-- ホームページとして公開したときに使う、アプリ用の設定とアイコン（公開用フォルダに入っています） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KIDORU">
+<title>KIDORU｜合板木取り自動判定システム</title>
+<style>
+:root{
+  --brown:#8a5a2b; --brown-d:#6b4421; --brown-l:#f3e6d0; --bg:#f7f4ef; --line:#e4dccf; --cell:#efe8dc;
+  --text:#2b2620; --muted:#7d7263; --red:#c0392b; --accent:#d08a3a;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  line-height:1.6;font-size:15px}
+header{background:linear-gradient(135deg,#8a5a2b,#6b4421);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+header h1{margin:0;flex:1 1 240px;display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.brand-text{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.brand-name{font-size:22px;font-weight:800;letter-spacing:.16em;display:flex;align-items:center;gap:8px}
+.brand-ver{font-size:10px;font-weight:700;letter-spacing:.04em;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:1px 7px;opacity:.9}
+.brand-sub{font-size:11px;font-weight:500;letter-spacing:.12em;opacity:.85;margin-top:3px}
+header .tools{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1100px;margin:0 auto;padding:16px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(80,50,20,.04),0 4px 16px rgba(80,50,20,.04)}
+.card h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.card h2 .no{background:var(--brown);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.hint{color:var(--muted);font-size:13px;margin:2px 0 10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--brown);background:#fff;color:var(--brown-d);padding:7px 12px;min-height:38px}
+button:hover{background:var(--brown-l)}
+button.primary{background:var(--brown);color:#fff;font-weight:bold}
+button.primary:hover{background:var(--brown-d)}
+header button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.55)}
+header button:hover{background:rgba(255,255,255,.28)}
+button.small{padding:3px 10px;min-height:32px;font-size:13px}
+button.ghost{border-color:var(--line);color:#5d5144}
+button.ghost:hover{border-color:var(--brown);background:#fbf6ee}
+button.danger{color:var(--red);border-color:#e3bcb6}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.toolbar .lab{font-size:12px;color:var(--muted);margin-right:2px}
+.toolbar .sp{flex:1}
+
+/* ---- 表（エクセル風） ---- */
+.grid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+table.grid.parts{min-width:890px}
+table.grid.sheets{min-width:340px}
+.tblcol{max-width:480px}
+.calc-layout{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.kerfbox{flex:1 1 320px;background:#faf6ef;border:1px solid #efe6d7;border-radius:10px;padding:10px 14px}
+.kerfbox .hint{margin:4px 0 0}
+table.grid th{position:sticky;top:0;z-index:1;background:#f8f4ed;color:#6f6252;font-size:12px;font-weight:600;text-align:left;
+  padding:7px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--cell);white-space:nowrap}
+table.grid th.num{text-align:right}
+table.grid th:last-child,table.grid td:last-child{border-right:none}
+table.grid td{border-bottom:1px solid var(--cell);border-right:1px solid var(--cell);padding:0;height:40px;vertical-align:middle}
+table.grid tr:last-child td{border-bottom:none}
+table.grid tbody tr:hover td{background:#fffbf5}
+table.grid td input{display:block;width:100%;height:40px;border:0;background:transparent;padding:0 9px;font:inherit;color:inherit;outline:none;border-radius:0}
+table.grid td.num input{text-align:right;font-variant-numeric:tabular-nums}
+table.grid td:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:#fffdf9}
+table.grid td.rn,table.grid th.rn{width:38px;text-align:center;color:#a89a86;font-size:12px;background:#faf7f2;padding:0}
+table.grid td.bad{background:#fdecea!important}
+table.grid td.bad input{color:#b3261e;font-weight:600}
+table.grid td.need{background:#fff4d6!important}
+table.grid tr.blank td.rn::before{content:"＋";color:#c9b99f}
+td.ops{width:66px;text-align:center;white-space:nowrap}
+td.ops button{border:0;background:transparent;min-height:0;padding:4px 6px;font-size:14px;color:#9a8b77;border-radius:6px}
+td.ops button:hover{background:#f3ece1;color:var(--brown-d)}
+td.ops button.del:hover{color:var(--red);background:#fbeceb}
+tr.blank td.ops button{visibility:hidden}
+.tablefoot{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px}
+.tablefoot .warn{color:var(--red)}
+kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;border-bottom-width:2px;border-radius:4px;padding:0 4px}
+
+/* 木目の向き（3択） */
+.seg{display:inline-flex;background:#f1ebe0;border-radius:9px;padding:2px;gap:2px;margin:0 6px}
+.seg button{border:0;background:transparent;min-height:0;padding:6px 10px;border-radius:7px;line-height:1.1;color:#9a8b77;
+  font-size:12.5px;font-weight:600;white-space:nowrap}
+.seg button:hover:not(.on){color:#5d5144;background:rgba(255,255,255,.6)}
+.seg button.on{background:#fff;color:var(--brown-d);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 0 0 1.5px var(--brown)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.note{font-size:13px;background:#faf6ef;border:1px solid #efe6d7;border-radius:10px;padding:7px 12px;margin:6px 0 8px;color:#5d5144}
+.note b{color:var(--brown-d)}
+th .sub{font-weight:400;color:#a1927d;margin-left:4px}
+
+.kerf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kerf input{width:70px;font:inherit;padding:6px 8px;border:1px solid #d6cab6;border-radius:8px;min-height:38px;text-align:right}
+.kerf input:focus{outline:2px solid var(--accent);border-color:transparent}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.bigbtn{font-size:18px;padding:12px 28px;min-height:50px}
+.msg{border-radius:8px;padding:8px 12px;margin:6px 0;font-size:14px}
+.msg.err{background:#fdecea;border:1px solid #f0b5ad;color:#8e2a1f}
+.msg.warn{background:#fff6dd;border:1px solid #ecd48a;color:#6b5311}
+.stalebar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:space-between;
+  background:#fff6dd;border:1px solid #ecd48a;border-left:5px solid #d9a521;color:#6b5311;border-radius:10px;padding:8px 10px 8px 12px;margin:0 0 10px;
+  font-size:14px;box-shadow:0 6px 18px rgba(80,60,20,.14);animation:slidein .25s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#results .card>*{transition:opacity .25s,filter .25s}
+#results.is-stale .card>*{opacity:.45;filter:grayscale(.7)}
+.sheetcard{position:relative}
+#results.is-stale .sheetcard::after{content:"古い図";position:absolute;top:12px;right:12px;background:#b7791f;color:#fff;font-size:12px;font-weight:bold;padding:3px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#btnCalc.attn{animation:attn 1.8s ease-in-out infinite}
+@keyframes attn{0%,100%{box-shadow:0 0 0 0 rgba(217,165,33,.6)}50%{box-shadow:0 0 0 8px rgba(217,165,33,0)}}
+@media (prefers-reduced-motion:reduce){.stalebar,#btnCalc.attn{animation:none}#btnCalc.attn{outline:3px solid #d9a521}}
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.sum th{background:var(--brown-l);font-size:13px}
+.sheetcard h3{margin:0 0 4px;font-size:16px}
+.sheetcard .meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.sheetcard svg.plan{width:100%;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.legend{font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.legend span i{display:inline-block;width:12px;height:12px;border:1px solid #555;vertical-align:-1px;margin-right:4px}
+.sheetcard .btns{margin-top:8px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 10px 18px}
+footer .privacy{margin:0 auto 6px;max-width:760px}
+footer .privacy b{color:#5d5144}
+.linkbtn{display:inline-block;border:0;background:none;min-height:0;padding:2px 6px;font:inherit;font-size:12px;color:var(--brown);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{background:none;color:var(--brown-d)}
+.infodlg{max-width:620px;max-height:calc(100% - 32px)}
+.infodlg dl{margin:8px 0 0;font-size:14px}
+.infodlg dt{font-weight:700;color:var(--brown-d);margin-top:12px;padding-left:9px;border-left:3px solid var(--accent);line-height:1.3}
+.infodlg dd{margin:4px 0 0 12px;color:#4a4036}
+.infodlg ul{margin:0;padding-left:18px}
+.infodlg li{margin:2px 0}
+.infodlg ul.cmp{list-style:none;padding:0;margin:4px 0 6px}
+.infodlg ul.cmp li{background:#faf6ef;border:1px solid #efe6d7;border-radius:8px;padding:6px 10px;margin:5px 0}
+.appsec{margin:16px 0 4px;padding:12px 14px;background:#faf6ef;border:1px solid #efe6d7;border-radius:12px;font-size:14px}
+.appsec h4{margin:0 0 4px;font-size:15px;color:var(--brown-d)}
+.appsec p{margin:6px 0}
+.devnote{font-size:12.5px;color:var(--muted)}
+.devnote.ok{color:#2f6b2f;font-weight:600}
+.devtabs{display:flex;margin:6px 0 8px}
+.devtabs button{flex:1;padding:8px 4px}
+.devtabs button .mine{display:block;font-size:10px;font-weight:600;color:var(--accent)}
+.devpanel{display:none}
+.devpanel.on{display:block}
+.appsec .steps{margin:6px 0;padding-left:20px}
+.appsec .steps li{margin:4px 0}
+.appsec ul.steps{list-style:none;padding-left:0}
+.appsec ul.steps li{padding:5px 9px;border-radius:8px}
+.appsec ul.steps li.mine{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.appsec .steps li.mine::after{content:"← お使いのブラウザ";font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+.appsec .sub{font-size:12.5px;color:var(--muted)}
+.appsec .installbtn{margin:4px 0 2px}
+.tipbox{background:#fff;border:1px solid #e6dccb;border-radius:8px;padding:8px 10px;color:#5d5144}
+.infodlg .dlg-btns{position:sticky;bottom:-18px;background:#fff;padding:10px 0 0;margin-top:14px;border-top:1px solid var(--line)}
+footer .credit{margin-top:6px;font-size:11px;letter-spacing:.08em;color:#a3957f}
+footer .credit b{color:var(--brown-d);letter-spacing:.14em}
+.hidden{display:none!important}
+
+/* 貼り付けダイアログ・お知らせ */
+dialog{border:0;border-radius:14px;padding:18px;max-width:560px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(40,28,15,.35)}
+dialog h3{margin:0 0 6px;font-size:17px}
+dialog textarea{width:100%;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid #d6cab6;border-radius:8px;padding:8px;resize:vertical}
+dialog textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+dialog .cols{font-size:13px;background:#faf6ef;border-radius:8px;padding:6px 10px;margin:6px 0 10px}
+dialog .namerow{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}
+dialog .namerow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d6cab6;border-radius:8px;color:var(--text)}
+dialog .namerow input:focus{outline:2px solid var(--accent);border-color:transparent}
+dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.25s;
+  background:#2b2620;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;align-items:center;gap:12px;z-index:50;max-width:calc(100% - 24px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:transparent;color:#ffc98a;border:1px solid #ffc98a;min-height:30px;padding:2px 10px;font-size:13px}
+
+.sp-only{display:none}
+.colguide{font-size:12px;color:var(--muted);margin:-2px 0 8px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px}
+.colguide .appendnote{color:#8a6a45}
+.colguide b{color:#5d5144;font-weight:600}
+
+/* ---- タブレット・スマホ（狭い画面） ---- */
+@media (max-width:760px){
+  main{padding:12px 8px 60px}
+  .card{padding:14px 12px}
+  .pc-only{display:none}
+  .sp-only{display:inline}
+  .tblcol{max-width:none}
+  /* 合板の表は列が少ないので、表のまま画面幅に合わせる */
+  table.grid.sheets{min-width:0}
+  table.grid.sheets th{padding:7px 6px}
+  table.grid.sheets th .sub{display:none}
+  /* 部材の表は「1部材＝1枚のカード」に切り替える */
+  .grid-wrap.parts-wrap{border:0;background:transparent;overflow:visible;border-radius:0}
+  table.grid.parts{min-width:0}
+  table.grid.parts thead{display:none}
+  table.grid.parts tbody{display:flex;flex-direction:column;gap:10px}
+  table.grid.parts tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;background:#fff;
+    border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;box-shadow:0 1px 3px rgba(80,50,20,.06);
+    grid-template-areas:"rn rn rn ops" "name name name name" "t a b q" "dir dir dir dir"}
+  table.grid.parts tr.blank{border-style:dashed;background:#fdfbf7}
+  table.grid.parts td{display:block;border:0;height:auto;background:transparent!important;box-shadow:none!important;padding:0}
+  table.grid.parts td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin:0 0 2px 2px}
+  table.grid.parts td input{height:42px;border:1px solid #ddd2c0;border-radius:8px;background:#fff;padding:0 8px}
+  table.grid.parts td input:focus{outline:2px solid var(--accent);border-color:transparent}
+  table.grid.parts td.bad input{background:#fdecea}
+  table.grid.parts td.need input{background:#fff4d6}
+  table.grid.parts td.rn{grid-area:rn;width:auto;text-align:left;font-size:12px;font-weight:700;color:var(--brown-d);align-self:center}
+  table.grid.parts td.rn:not(:empty)::before{content:"部材 "}
+  table.grid.parts tr.blank td.rn::before{content:"＋ 新しい部材（入力すると追加されます）";font-weight:400;color:var(--muted)}
+  table.grid.parts td.ops{grid-area:ops;width:auto;text-align:right}
+  table.grid.parts td.ops button{font-size:16px;padding:4px 8px}
+  table.grid.parts td:nth-child(2){grid-area:name}
+  table.grid.parts td:nth-child(3){grid-area:t}
+  table.grid.parts td:nth-child(4){grid-area:a}
+  table.grid.parts td:nth-child(5){grid-area:b}
+  table.grid.parts td:nth-child(6){grid-area:q}
+  table.grid.parts td.dircell{grid-area:dir}
+  table.grid.parts .seg{display:flex;margin:0}
+  table.grid.parts .seg button{flex:1;padding:10px 2px;font-size:11.5px;letter-spacing:-.02em}
+  table.grid.parts .seg button[data-d="free"]{flex:.6}
+}
+@media (max-width:640px){
+  table.grid td input,.kerf input{font-size:16px}
+  .bigbtn{width:100%}
+}
+.endbar{padding:12px 16px}
+.projbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px}
+.projbar label{font-weight:700;font-size:15px;color:var(--brown-d)}
+.projbar input{flex:0 1 320px;min-width:0;font:inherit;font-size:16px;font-weight:600;padding:7px 12px;border:1px solid #d6cab6;border-radius:8px;min-height:40px}
+.projbar input:focus{outline:2px solid var(--accent);border-color:transparent}
+.projbar input::placeholder{color:#c4b7a3;font-weight:400}
+.projbar .hint{flex:1 1 260px;margin:0}
+.sheetno{display:inline-block;background:var(--brown);color:#fff;border-radius:6px;padding:0 7px;margin-right:8px;font-size:13px;vertical-align:1px;font-variant-numeric:tabular-nums}
+.endbar .actions{margin-top:0}
+
+/* ---- A4のカット依頼書（印刷するときだけ表示）---- */
+#printArea{display:none}
+@media print{
+  @page{size:A4 landscape;margin:9mm 10mm}
+  .pp{position:relative;min-height:186mm;padding-bottom:5mm}
+  .pp-credit{position:absolute;right:0;bottom:0;font-size:7pt;letter-spacing:.08em;color:#999}
+  .pp-credit b{color:#666;letter-spacing:.14em}
+  .pp-head .sheetno{background:none;color:#8a5a2b;border:1pt solid #8a5a2b;padding:0 1.5mm}
+  header,footer,main>.card,#toast,dialog,#results>:not(#printArea){display:none!important}
+  html,body{background:#fff;font-size:10pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main{max-width:none;padding:0;margin:0}
+  #printArea{display:block}
+  .pp{break-after:page;page-break-after:always}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .pp-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5pt solid #333;padding-bottom:1.5mm;margin-bottom:2.5mm;font-size:11pt}
+  .pp-head span{font-size:8.5pt;color:#555}
+  .pp-title{font-size:20pt;margin:1mm 0 3mm;letter-spacing:.08em}
+  .pp-title small{font-size:12pt;color:#555;letter-spacing:.05em;margin-left:4mm;font-weight:600}
+  .pp-who{display:flex;gap:6mm;margin-bottom:4mm}
+  .pp-who span{flex:1;border-bottom:.6pt solid #333;padding:4mm 0 .5mm;font-size:9pt;color:#555}
+  .pp-cols{display:grid;grid-template-columns:2fr 3fr;gap:7mm;align-items:start}
+  .pp h2{font-size:11pt;margin:0 0 1.5mm;border-left:3pt solid #8a5a2b;padding-left:2mm}
+  .pp-t{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:4mm}
+  .pp-t th,.pp-t td{border:.5pt solid #999;padding:1.2mm 2mm;text-align:left}
+  .pp-t th{background:#efe6d6;font-size:8.5pt}
+  .pp-t .r{text-align:right}
+  .pp-t tr{break-inside:avoid}
+  .pp-t .tot td{background:#faf6ef}
+  .pp-notes{margin:0;padding-left:5mm;font-size:9pt}
+  .sw{display:inline-block;width:3mm;height:3mm;border:.5pt solid #555;margin-right:1.5mm;vertical-align:-.3mm}
+  .pp-sub{font-size:9.5pt;margin-bottom:1.5mm}
+  .pp-svg svg.plan{width:100%;height:100%;display:block;border:none}
+  .pp-items{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2mm 5mm;margin-top:2mm;font-size:9pt}
+  .pp-item{display:flex;align-items:center;gap:1.5mm;border-bottom:.4pt dotted #999;padding-bottom:.6mm;break-inside:avoid}
+  .pp-item .ck{width:3.2mm;height:3.2mm;border:.6pt solid #333;flex:none}
+  .pp-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp-item .sz{color:#1d3f8f;font-weight:700;white-space:nowrap}
+  .pp-stale{display:none;border:1pt solid #b7791f;background:#fff6dd;color:#6b5311;padding:2mm 3mm;margin-bottom:2mm;font-weight:700}
+  #results.is-stale .pp-stale{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>
+    <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.00</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+  </h1>
+  <div class="tools">
+    <button id="btnExport" type="button">💾 ファイルに保存</button>
+    <button id="btnImport" type="button">📂 ファイルを読み込む</button>
+    <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+  </div>
+</header>
+
+<main>
+  <section class="card input projbar">
+    <label for="title">作品名</label>
+    <input id="title" type="text" autocomplete="off" maxlength="40" placeholder="例：本棚、作業台">
+    <p class="hint">※入力した作品名は、保存するときのファイル名や、印刷・PDFのタイトルに使われます（空欄のままでもかまいません）。</p>
+  </section>
+
+  <section class="card input">
+    <h2><span class="no">1</span>使う合板を登録する</h2>
+    <p class="hint">お店で買う（または手持ちの）合板のサイズです。<b>木目は長辺の方向</b>として計算します。同じ厚みで複数のサイズを入れると、無駄の少ない組み合わせを自動で選びます。</p>
+    <div class="toolbar">
+      <span class="lab">よく使うサイズ：</span>
+      <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
+      <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
+      <button class="small ghost" type="button" data-preset="600,900">600×900</button>
+      <button class="small ghost" type="button" data-preset="450,900">450×900</button>
+      <span class="sp"></span>
+      <button class="small ghost" type="button" data-paste="sheet" title="エクセルなどでコピーした表を、入力済みの行の下にまとめて追加します（今の内容はそのまま残ります）">📋 コピーした表を一括追記</button>
+    </div>
+    <p class="colguide" data-guide="sheet"></p>
+    <div class="tblcol">
+      <div class="grid-wrap">
+        <table class="grid sheets">
+          <thead><tr><th class="rn">#</th><th class="num">厚み(mm)</th><th class="num" title="木目が走る方向の辺です">長辺(mm)<span class="sub">＝木目</span></th><th class="num">短辺(mm)</th><th style="width:40px"></th></tr></thead>
+          <tbody id="sheetRows"></tbody>
+        </table>
+      </div>
+      <div class="tablefoot"><span id="sheetCount"></span><span id="sheetWarn" class="warn"></span></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="small danger" data-clear="sheet">合板をすべて消す</button>
+    </div>
+  </section>
+
+  <section class="card input">
+    <h2><span class="no">2</span>切り出したい部材を入力する</h2>
+    <p class="hint">辺A・辺Bはどちらに大きい数字を入れてもかまいません。厚みが同じ合板から切り出します。</p>
+    <div class="note"><b>木目の向き</b>：合板の長辺（＝木目の方向）に、部材の<b>辺A</b>と<b>辺B</b>のどちらを沿わせるかを選びます。「自由」は回転してもよい部材です（材料をいちばん節約できます）。</div>
+    <div class="toolbar">
+      <span class="lab pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます</span>
+      <span class="lab sp-only">エクセルなどでコピーした表は、「コピーした表を一括追記」を押すだけで、まとめて追加できます</span>
+      <span class="sp"></span>
+      <button class="small ghost" type="button" data-paste="part" title="エクセルなどでコピーした表を、入力済みの行の下にまとめて追加します（今の内容はそのまま残ります）">📋 コピーした表を一括追記</button>
+    </div>
+    <p class="colguide" data-guide="part"></p>
+    <div class="grid-wrap parts-wrap">
+      <table class="grid parts">
+        <thead><tr><th class="rn">#</th><th style="min-width:150px">部材名</th><th class="num" style="width:80px">厚み(mm)</th><th class="num" style="width:96px">辺A(mm)</th><th class="num" style="width:96px">辺B(mm)</th><th class="num" style="width:64px">枚数</th><th style="width:370px" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th style="width:66px"></th></tr></thead>
+        <tbody id="partRows"></tbody>
+      </table>
+    </div>
+    <div class="tablefoot"><span id="partCount"></span><span id="partWarn" class="warn"></span></div>
+    <div class="actions">
+      <button type="button" class="small ghost" id="btnSample">サンプルを入れる</button>
+      <button type="button" class="small danger" data-clear="part">部材をすべて消す</button>
+    </div>
+  </section>
+
+  <section class="card input">
+    <h2><span class="no">3</span>カット設定と計算</h2>
+    <div class="calc-layout" style="margin-top:10px">
+      <div class="kerfbox">
+        <div class="kerf">
+          <strong>刃幅（チップソー）</strong>
+          <input id="kerf" type="text" inputmode="decimal" value="3"> mm
+        </div>
+        <p class="hint">パネルソーや丸鋸で1回切るごとに、刃の厚みの分だけ材料が削れて無くなります。お使いの刃に合わせて変更してください。</p>
+      </div>
+      <button type="button" id="btnCalc" class="primary bigbtn">▶ 木取りを計算する</button>
+    </div>
+  </section>
+
+  <div id="results"></div>
+</main>
+<footer>
+  <p class="privacy">入力した内容は<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも前回の続きから始められます（インターネット上に送られることはありません）。<br class="pc-only">
+  別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</p>
+  <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
+  <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
+  <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
+  <div class="credit"><b>KIDORU</b> Ver.1.00 ・ by YAGU-LAB</div>
+</footer>
+
+<!-- コピーした内容をボタンから直接読めない環境のための予備の小窓 -->
+<dialog id="pasteDlg">
+  <form method="dialog">
+    <h3 id="pasteTitle">コピーした表を一括追記</h3>
+    <p class="hint" style="margin:0">お使いの環境では、コピーした内容をボタンから直接読み込めませんでした。お手数ですが、下の枠を長押し（PCは右クリック）して「貼り付け」してください。</p>
+    <div class="cols" id="pasteCols"></div>
+    <textarea id="pasteText" rows="7"></textarea>
+    <div class="dlg-btns">
+      <button type="submit" value="cancel" class="ghost">やめる</button>
+      <button type="submit" value="ok" class="primary">入力済みの行の下に追加する</button>
+    </div>
+  </form>
+</dialog>
+<!-- 保存するファイル名を決める小窓 -->
+<dialog id="nameDlg">
+  <form method="dialog">
+    <h3 id="nameTitle">ファイルに保存</h3>
+    <p class="hint" style="margin:0 0 8px">保存するファイルの名前を入力してください（例：本棚用_木取り）。</p>
+    <div class="namerow"><input id="nameIn" type="text" autocomplete="off"><span id="nameExt">.json</span></div>
+    <p class="hint" id="nameNote" style="margin:8px 0 0"></p>
+    <div class="dlg-btns">
+      <button type="submit" value="cancel" class="ghost">やめる</button>
+      <button type="submit" value="ok" class="primary">保存する</button>
+    </div>
+  </form>
+</dialog>
+<!-- 「データについて」の説明 -->
+<dialog id="dataDlg" class="infodlg" aria-labelledby="dataTitle">
+  <form method="dialog">
+    <h3 id="dataTitle">🔒 データについて</h3>
+    <dl>
+      <dt>次に開いたとき、前回の続きから始められるのは？</dt>
+      <dd>KIDORUが、入力した<b>作品名・刃幅・合板と部材のリスト</b>を、端末の中にメモのように覚えておくからです。覚えているのはこの文字だけで、写真や書類など端末のほかのファイルには一切触れません。</dd>
+      <dt>どのくらいの量？</dt>
+      <dd><b>ほんの数KB</b>（スマホの写真1枚の、およそ千分の一）です。入力のたびに同じメモを書き直すので、使い続けても増えていくことはありません。</dd>
+      <dt>インターネットに送られるの？</dt>
+      <dd><b>いいえ。</b>覚えておくのも、計算や図の作成も、すべてお使いの端末の中だけで行っています。</dd>
+      <dt>「💾 ファイルに保存」との違いは？</dt>
+      <dd><ul class="cmp">
+        <li><b>メモ</b>は、<b>作業台に置きっぱなしの描きかけ</b>のようなものです。「前回の続き」のための一時的な控えで、いつも最新の1つだけが自動で残ります。この端末の中だけにあり、持ち運びはできません。</li>
+        <li><b>ファイル保存</b>は、<b>名前を付けて棚にしまった図面</b>です。作品ごとに名前を付けて手元にしまっておく正式な保存で、いくつでも残せ、別の端末へも持ち運べます。</li>
+      </ul>
+      大切な作品や、別の端末で使いたい作品は、「💾 ファイルに保存」しておきましょう。別の端末では「📂 ファイルを読み込む」で開けます。</dd>
+    </dl>
+
+    <section id="appSec" class="appsec">
+      <h4>📲 アプリとして使う</h4>
+      <p class="devnote" id="devNote"></p>
+      <div class="seg devtabs" role="tablist" aria-label="端末の種類">
+        <button type="button" role="tab" data-dev="pc">パソコン</button>
+        <button type="button" role="tab" data-dev="ios">iPhone・iPad</button>
+        <button type="button" role="tab" data-dev="android">Androidスマホ</button>
+      </div>
+      <div class="devpanel" data-dev="pc" role="tabpanel">
+        <p>KIDORUをパソコンにアプリとして追加すると、<b>デスクトップやタスクバー・Dockから1クリックで起動</b>でき、ブラウザのタブに埋もれない<b>専用の画面</b>で開きます。エクセルと並べての作業もしやすくなり、<b>ネットにつながっていなくても</b>開けます。</p>
+        <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+        <ul class="steps">
+          <li data-br="chromium"><b>Chrome・Edge</b>：アドレス欄の右端にある「インストール」のマーク（画面に矢印の形）をクリックし、「インストール」を押します。マークが見当たらないときは、右上のメニュー（︙ や …）の中の「アプリとしてインストール」に近い項目を選びます。</li>
+          <li data-br="safari"><b>Mac の Safari</b>：画面上部の「ファイル」メニューから「Dockに追加」を選びます。</li>
+          <li data-br="firefox"><b>Firefox</b>：アプリとしての追加には対応していません。ブックマークに登録して使うか、Chrome・Edge でお試しください。</li>
+        </ul>
+        <p class="tipbox">💡 追加したあとは、デスクトップやタスクバー・Dockの<b>KIDORUアイコンから開く</b>のがおすすめです。いつでも前回の続きから始められます。</p>
+      </div>
+      <div class="devpanel" data-dev="ios" role="tabpanel">
+        <p>iPhone・iPadでは、<b>ホーム画面に追加して使う</b>のが基本の使い方です。アプリのように画面いっぱいで開き、<b>電波が届かない場所でも</b>使えます。</p>
+        <ol class="steps">
+          <li><b>Safari</b> でこのページを開きます。</li>
+          <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印が出たマーク）を押します。</li>
+          <li>「<b>ホーム画面に追加</b>」を選び、右上の「追加」を押します。</li>
+          <li>次からは、<b>ホーム画面のKIDORUアイコンから</b>開きます。</li>
+        </ol>
+        <p class="tipbox">💡 ホーム画面のアイコンから開けば、いつでも前回の続きから始められます。</p>
+      </div>
+      <div class="devpanel" data-dev="android" role="tabpanel">
+        <p>Androidスマホでは、<b>ホーム画面に追加して使う</b>のが基本の使い方です。アプリのように画面いっぱいで開き、<b>電波が届かない場所でも</b>使えます。</p>
+        <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+        <ol class="steps">
+          <li><b>Chrome</b> でこのページを開きます。</li>
+          <li>右上のメニュー（︙）を押します。</li>
+          <li>「<b>アプリをインストール</b>」または「<b>ホーム画面に追加</b>」を選び、「インストール」（または「追加」）を押します。</li>
+          <li>次からは、<b>ホーム画面のKIDORUアイコンから</b>開きます。</li>
+        </ol>
+        <p class="tipbox">💡 ホーム画面のアイコンから開けば、いつでも前回の続きから始められます。</p>
+      </div>
+      <p class="sub">アプリとして追加すると、電波がない場所でも開けるように、KIDORU本体（数百KB）を端末に控えておきます。新しい版が出ると自動で入れ替わり、アプリを削除すると一緒に消えます。</p>
+    </section>
+
+    <dl>
+      <dt>覚えた内容を消したいときは？</dt>
+      <dd>作業台の上を片づけるように、下の「<b>覚えた内容を消す</b>」ボタンでメモを消せます（棚にしまった「💾 ファイルに保存」のファイルは消えません）。ブラウザの「履歴やサイトデータの消去」をしたときや、アプリを削除したときにも消えます。</dd>
+    </dl>
+    <div class="dlg-btns">
+      <button type="button" class="danger" id="btnWipe">覚えた内容を消す</button>
+      <span style="flex:1"></span>
+      <button type="submit" value="close" class="primary" autofocus>閉じる</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+//==LOGIC==
+'use strict';
+const EPS = 1e-6;
+
+/* ---------- 入力値の読み取り ---------- */
+function normStr(v){
+  return String(v == null ? '' : v).trim()
+    .replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/　/g, ' ').replace(/。/g, '.').replace(/,/g, '').replace(/\s*mm$/i, '');
+}
+function num(v){               // 正の数ならその値、そうでなければ NaN
+  const s = normStr(v);
+  if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
+  const n = parseFloat(s);
+  return n > 0 ? n : NaN;
+}
+function isBlank(v){ return normStr(v) === ''; }
+function fmt(n){ return String(Math.round(n * 100) / 100); }
+
+/* ---------- 木取り計算 ---------- */
+const SPLITS = ['H', 'V', 'L', 'S'];
+const FITS = ['S', 'A'];
+
+// 置き方の候補 [合板の長辺方向の長さ, 短辺方向の長さ]
+function makeOri(a, b, dir){
+  if (dir === 'A') return [[a, b]];
+  if (dir === 'B') return [[b, a]];
+  return Math.abs(a - b) < EPS ? [[a, b]] : [[a, b], [b, a]];
+}
+
+function fitsSheet(it, st){
+  return it.ori.some(o => o[0] <= st.L + EPS && o[1] <= st.S + EPS);
+}
+
+// 1枚の合板に、並んだ順に部材を置いていく（端から端までの直線カットだけで分けられる配置）
+function packSheet(st, items, kerf, split, fit){
+  const free = [{x: 0, y: 0, w: st.L, h: st.S}];
+  const placed = [], cuts = [], rem = [];
+  for (const it of items){
+    let best = null;
+    for (let i = 0; i < free.length; i++){
+      const F = free[i];
+      for (const o of it.ori){
+        const pw = o[0], ph = o[1];
+        if (pw > F.w + EPS || ph > F.h + EPS) continue;
+        const s1 = fit === 'A' ? F.w * F.h - pw * ph : Math.min(F.w - pw, F.h - ph);
+        const s2 = fit === 'A' ? Math.min(F.w - pw, F.h - ph) : Math.max(F.w - pw, F.h - ph);
+        if (!best || s1 < best.s1 - EPS || (Math.abs(s1 - best.s1) <= EPS && s2 < best.s2 - EPS)){
+          best = {i, pw, ph, s1, s2};
+        }
+      }
+    }
+    if (!best){ rem.push(it); continue; }
+    const F = free.splice(best.i, 1)[0];
+    const pw = best.pw, ph = best.ph;
+    const remW = F.w - pw, remH = F.h - ph;
+    placed.push({x: F.x, y: F.y, w: pw, h: ph, it});
+    let hFirst;
+    if (split === 'H') hFirst = true;
+    else if (split === 'V') hFirst = false;
+    else if (split === 'L') hFirst = remH >= remW;
+    else hFirst = remH < remW;
+    const cutH = () => {      // 左右方向のカット
+      if (remH <= EPS) return;
+      cuts.push({o: 'h', pos: F.y + ph, from: F.x, to: F.x + (hFirst ? F.w : pw)});
+      if (remH - kerf > EPS) free.push({x: F.x, y: F.y + ph + kerf, w: hFirst ? F.w : pw, h: remH - kerf});
+    };
+    const cutV = () => {      // 上下方向のカット
+      if (remW <= EPS) return;
+      cuts.push({o: 'v', pos: F.x + pw, from: F.y, to: F.y + (hFirst ? ph : F.h)});
+      if (remW - kerf > EPS) free.push({x: F.x + pw + kerf, y: F.y, w: remW - kerf, h: hFirst ? ph : F.h});
+    };
+    if (hFirst){ cutH(); cutV(); } else { cutV(); cutH(); }
+  }
+  return {placed, cuts, rem};
+}
+
+function runStrategy(s, types, items, kerf, split, fit){
+  let remaining = items;
+  const sheets = [];
+  let area = 0, cutN = 0;
+  while (remaining.length){
+    if (sheets.length > 300) return null;
+    let pick = null;
+    if (s.m === 'single'){
+      const r = packSheet(s.st, remaining, kerf, split, fit);
+      if (!r.placed.length) return null;
+      pick = {st: s.st, r};
+    } else {
+      let fitAll = null, bestPart = null;
+      for (const st of types){
+        const r = packSheet(st, remaining, kerf, split, fit);
+        if (!r.placed.length) continue;
+        const sa = st.L * st.S;
+        if (!r.rem.length){
+          if (!fitAll || sa < fitAll.sa - EPS || (Math.abs(sa - fitAll.sa) <= EPS && r.cuts.length < fitAll.r.cuts.length)) fitAll = {st, r, sa};
+        } else {
+          const pa = r.placed.reduce((t, p) => t + p.w * p.h, 0);
+          const score = s.m === 'util' ? pa / sa : pa;
+          if (!bestPart || score > bestPart.score + EPS || (Math.abs(score - bestPart.score) <= EPS && sa < bestPart.sa)) bestPart = {st, r, score, sa};
+        }
+      }
+      pick = fitAll || bestPart;
+      if (!pick) return null;
+    }
+    sheets.push({st: pick.st, placed: pick.r.placed, cuts: pick.r.cuts});
+    area += pick.st.L * pick.st.S;
+    cutN += pick.r.cuts.length;
+    remaining = pick.r.rem;
+  }
+  return {sheets, count: sheets.length, area, cuts: cutN};
+}
+
+// 良さの比較：①合板の枚数 ②合板の合計面積 ③カット回数
+function better(a, b){
+  if (a.count !== b.count) return a.count < b.count;
+  if (Math.abs(a.area - b.area) > EPS) return a.area < b.area;
+  return a.cuts < b.cuts;
+}
+
+function rng(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function makeOrders(items){
+  const mx = it => Math.max(it.a, it.b), mn = it => Math.min(it.a, it.b);
+  const keys = [
+    it => -it.a * it.b,
+    it => -mx(it) * 1e6 - mn(it),
+    it => -mn(it) * 1e6 - mx(it),
+    it => -it.a * 1e6 - it.b,
+    it => -it.b * 1e6 - it.a,
+    it => -(it.a + it.b)
+  ];
+  const orders = keys.map(k => items.slice().sort((p, q) => k(p) - k(q)));
+  const rand = rng(12345);
+  const n = items.length > 150 ? 6 : 16;
+  for (let i = 0; i < n; i++){
+    const w = new Map(items.map(it => [it, it.a * it.b * (0.6 + 0.8 * rand())]));
+    orders.push(items.slice().sort((p, q) => w.get(q) - w.get(p)));
+  }
+  return orders;
+}
+
+function solveGroup(types, items, kerf){
+  const strategies = [];
+  for (const st of types) if (items.every(it => fitsSheet(it, st))) strategies.push({m: 'single', st});
+  strategies.push({m: 'area'}, {m: 'util'});
+  let best = null;
+  for (const ord of makeOrders(items))
+    for (const split of SPLITS)
+      for (const fit of FITS)
+        for (const s of strategies){
+          const r = runStrategy(s, types, ord, kerf, split, fit);
+          if (r && (!best || better(r, best))) best = r;
+        }
+  return best;
+}
+
+// 合板は「長辺(a)・短辺(b)」。小さい数字が長辺に入っていたら入れ替える
+function normalizeSheet(s){
+  const a = num(s.a), b = num(s.b);
+  if (!isNaN(a) && !isNaN(b) && a < b){ const t = s.a; s.a = s.b; s.b = t; return true; }
+  return false;
+}
+
+// 入力欄の「空の行」かどうか（厚み・枚数だけ入っている行も空とみなす）
+function isBlankRow(kind, x){
+  return kind === 'sheet' ? isBlank(x.a) && isBlank(x.b) : isBlank(x.name) && isBlank(x.a) && isBlank(x.b);
+}
+
+// state = {kerf, sheets:[{id,t,a,b}], parts:[{id,name,t,a,b,q,dir}]}
+function compute(state){
+  const errors = [], warnings = [];
+  const ks = normStr(state.kerf);
+  let kerf = ks === '' ? 0 : (/^\d+(\.\d+)?$/.test(ks) ? parseFloat(ks) : NaN);
+  if (isNaN(kerf)){
+    warnings.push('刃幅（チップソー）が数字として読み取れなかったため、3mm で計算しました。');
+    kerf = 3;
+  }
+  // 合板
+  const types = [];
+  state.sheets.forEach((s, i) => {
+    if (isBlankRow('sheet', s)) return;
+    const t = num(s.t), a = num(s.a), b = num(s.b);
+    if (isNaN(t) || isNaN(a) || isNaN(b)){
+      warnings.push(`合板の${i + 1}行目は、数字が足りないか読み取れないため、計算に使っていません。`);
+      return;
+    }
+    types.push({id: s.id, t, a, b, L: Math.max(a, b), S: Math.min(a, b)});
+  });
+  // 部材
+  const parts = [];
+  state.parts.forEach((p, i) => {
+    if (isBlankRow('part', p)) return;
+    const name = (p.name || '').trim() || `部材${i + 1}`;
+    const t = num(p.t), a = num(p.a), b = num(p.b);
+    const qs = normStr(p.q);
+    const q = qs === '' ? 1 : (/^\d+$/.test(qs) ? parseInt(qs, 10) : NaN);
+    if (isNaN(t) || isNaN(a) || isNaN(b)){
+      warnings.push(`部材「${name}」（${i + 1}行目）は、厚み・辺A・辺Bのどれかが空欄か数字ではないため、計算に使っていません。`);
+      return;
+    }
+    if (isNaN(q) || q < 1){
+      warnings.push(`部材「${name}」の枚数は 1 以上の整数で入力してください。計算に使っていません。`);
+      return;
+    }
+    if (q > 500){
+      warnings.push(`部材「${name}」の枚数が多すぎるため、計算に使っていません（500枚まで）。`);
+      return;
+    }
+    parts.push({pid: p.id, name, t, a, b, q, dir: p.dir});
+  });
+  if (!parts.length) errors.push('部材が1つも入力されていません。「2. 切り出したい部材」に入力してください。');
+  if (!types.length) errors.push('合板が1つも登録されていません。「1. 使う合板」に入力するか、よく使うサイズのボタンを押してください。');
+
+  // 厚みごとにグループ分け
+  const groups = new Map();
+  for (const p of parts){
+    if (!groups.has(p.t)) groups.set(p.t, []);
+    groups.get(p.t).push(p);
+  }
+  const out = [];
+  if (types.length) for (const t of [...groups.keys()].sort((x, y) => x - y)){
+    const gParts = groups.get(t);
+    const gTypes = types.filter(s => s.t === t);
+    if (!gTypes.length){
+      errors.push(`厚み ${fmt(t)}mm の合板が登録されていません。（対象の部材：${gParts.map(p => '「' + p.name + '」').join('、')}）`);
+      continue;
+    }
+    const maxT = gTypes.slice().sort((p, q) => q.L * q.S - p.L * p.S)[0];
+    const items = [];
+    for (const p of gParts){
+      const probe = {ori: makeOri(p.a, p.b, p.dir)};
+      if (!gTypes.some(st => fitsSheet(probe, st))){
+        let tip = '';
+        if (p.dir !== 'free' && gTypes.some(st => fitsSheet({ori: makeOri(p.a, p.b, 'free')}, st))){
+          tip = ' 木目の向きを「自由」にすると収まります。';
+        }
+        errors.push(`部材「${p.name}」（A${fmt(p.a)}×B${fmt(p.b)}mm）は、登録されている厚み ${fmt(t)}mm のどの合板にも収まりません。いちばん大きい合板は ${fmt(maxT.L)}×${fmt(maxT.S)}mm です。${tip}`);
+        continue;
+      }
+      for (let k = 0; k < p.q; k++) items.push({pid: p.pid, name: p.name, a: p.a, b: p.b, dir: p.dir, ori: probe.ori});
+    }
+    if (!items.length) continue;
+    const res = solveGroup(gTypes, items, kerf);
+    if (!res){ errors.push(`厚み ${fmt(t)}mm の部材をうまく配置できませんでした。`); continue; }
+    const partArea = items.reduce((s, it) => s + it.a * it.b, 0);
+    out.push({t, sheets: res.sheets, count: res.count, sheetArea: res.area, partArea, cuts: res.cuts, partCount: items.length});
+  }
+  return {kerf, groups: out, errors, warnings};
+}
+
+/* ---------- 貼り付け文字の読み取り ---------- */
+const COLS = {sheet: ['t', 'a', 'b'], part: ['name', 't', 'a', 'b', 'q', 'dir']};
+
+function parseDir(v){
+  const s = normStr(v).toUpperCase();
+  if (!s) return null;
+  if (/A|縦/.test(s)) return 'A';
+  if (/B|横/.test(s)) return 'B';
+  return 'free';
+}
+
+// タブ区切りの文字（エクセルのコピー）を表の形に。見出し行は自動で飛ばす
+function parseGrid(text){
+  const rows = String(text).replace(/\r\n?/g, '\n').split('\n')
+    .map(line => line.split('\t').map(c => {
+      c = c.trim();
+      if (c.length > 1 && c[0] === '"' && c[c.length - 1] === '"') c = c.slice(1, -1).replace(/""/g, '"');
+      return c;
+    }))
+    .filter(cells => cells.some(c => c !== ''));
+  if (rows.length && !rows[0].some(c => !isNaN(num(c))) && rows[0].some(c => /厚|辺|縦|横|名|枚|数|向|木目|サイズ|幅|長/.test(c))) rows.shift();
+  return rows;
+}
+
+// 表に入りきらない（右側にはみ出す）列のうち、中身がある列の数
+function overflowCols(grid, avail){
+  let n = 0;
+  for (const cells of grid){
+    for (let c = cells.length - 1; c >= avail; c--){
+      if (cells[c] !== ''){ n = Math.max(n, c - avail + 1); break; }
+    }
+  }
+  return n;
+}
+//==END LOGIC==
+
+/* ====================== 画面まわり ====================== */
+const STORE_KEY = 'mokudori_v1';
+let uid = 1;
+const newId = () => 'i' + (uid++);
+let state = {title: '', kerf: '3', sheets: [], parts: []};
+let lastResult = null;
+let calcSig = '';   // 計算したときの入力内容（変わったかどうかの比較用）
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const listOf = kind => kind === 'sheet' ? state.sheets : state.parts;
+const bodyOf = kind => kind === 'sheet' ? $('#sheetRows') : $('#partRows');
+
+function sampleData(){
+  return {
+    title: state.title,      // サンプルを入れても作品名はそのまま
+    kerf: '3',
+    sheets: [{id: newId(), t: '12', a: '1820', b: '910'}, {id: newId(), t: '9', a: '1820', b: '910'}],
+    parts: [
+      {id: newId(), name: '側板', t: '12', a: '300', b: '800', q: '2', dir: 'B'},
+      {id: newId(), name: '天板・地板', t: '12', a: '600', b: '300', q: '2', dir: 'A'},
+      {id: newId(), name: '棚板', t: '12', a: '280', b: '560', q: '3', dir: 'free'},
+      {id: newId(), name: '背板', t: '9', a: '850', b: '600', q: '1', dir: 'A'}
+    ]
+  };
+}
+
+/* ---- 保存・読み込み ---- */
+function persist(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できない環境では何もしない */ }
+}
+function sanitize(d){
+  if (!d || typeof d !== 'object' || !Array.isArray(d.sheets) || !Array.isArray(d.parts)) return null;
+  const sv = v => (v == null ? '' : String(v));
+  const dirMap = {free: 'free', A: 'A', B: 'B', tate: 'A', yoko: 'B'};   // 旧版（縦・横）のデータもそのまま読める
+  return {
+    title: sv(d.title).slice(0, 40),
+    kerf: sv(d.kerf === undefined ? '3' : d.kerf),
+    sheets: d.sheets.filter(s => s && typeof s === 'object').map(s => {
+      const x = {id: newId(), t: sv(s.t), a: sv(s.a), b: sv(s.b)};
+      normalizeSheet(x);
+      return x;
+    }),
+    parts: d.parts.filter(p => p && typeof p === 'object').map(p => {
+      const x = {id: newId(), name: sv(p.name), t: sv(p.t), a: sv(p.a), b: sv(p.b), q: sv(p.q === undefined ? '1' : p.q), dir: dirMap[p.dir] || 'free'};
+      if (isBlankRow('part', x)) x.q = '';   // 空の行に残った枚数は消しておく
+      return x;
+    })
+  };
+}
+function load(){
+  try {
+    const d = sanitize(JSON.parse(localStorage.getItem(STORE_KEY)));
+    // 以前の版で覚えていたファイル名があれば、作品名として引き継ぐ
+    const old = localStorage.getItem('mokudori_fname');
+    if (old !== null){ if (d && !d.title) d.title = old.slice(0, 40); localStorage.removeItem('mokudori_fname'); }
+    if (d) return d;
+  } catch (e) { /* 初回など */ }
+  return sampleData();
+}
+
+/* ---- 元に戻す・お知らせ ---- */
+let undoSnap = null, toastTimer = 0;
+function snapshot(){ undoSnap = JSON.stringify(state); }
+function toast(msg, canUndo){
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (canUndo ? '<button type="button">元に戻す</button>' : '');
+  if (canUndo) t.querySelector('button').onclick = () => {
+    state = JSON.parse(undoSnap); renderInputs(); markStale(); t.classList.remove('show');
+  };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 6000);
+}
+
+/* ---- 表の描画 ---- */
+// [値, ボタンの文字, 説明]
+const DIRS = [
+  ['free', '自由', '向きは自由。回転して置いてもよい'],
+  ['A', '辺Aを木目に沿わす', '部材の辺Aを、合板の長辺（木目の方向）に沿わせる'],
+  ['B', '辺Bを木目に沿わす', '部材の辺Bを、合板の長辺（木目の方向）に沿わせる']
+];
+
+// data-label は、スマホのカード表示で見出しとして使う
+function cell(k, v, cls, mode, label){
+  return `<td class="${cls}" data-label="${label}"><input data-k="${k}" type="text" ${mode ? `inputmode="${mode}"` : ''} value="${esc(v)}" autocomplete="off" aria-label="${label}"></td>`;
+}
+function sheetRowHtml(s){
+  return `<tr data-id="${s.id}"><td class="rn"></td>` +
+    cell('t', s.t, 'num', 'decimal', '厚み') + cell('a', s.a, 'num', 'decimal', '長辺') + cell('b', s.b, 'num', 'decimal', '短辺') +
+    `<td class="ops"><button type="button" class="del" data-act="del" tabindex="-1" title="この行を削除">✕</button></td></tr>`;
+}
+function partRowHtml(p){
+  const seg = DIRS.map(([k, l, tip]) => `<button type="button" role="radio" data-d="${k}" class="${p.dir === k ? 'on' : ''}" aria-checked="${p.dir === k}" tabindex="${p.dir === k ? 0 : -1}" title="${tip}">${l}</button>`).join('');
+  return `<tr data-id="${p.id}"><td class="rn"></td>` +
+    cell('name', p.name, '', '', '部材名') + cell('t', p.t, 'num', 'decimal', '厚み(mm)') +
+    cell('a', p.a, 'num', 'decimal', '辺A(mm)') + cell('b', p.b, 'num', 'decimal', '辺B(mm)') + cell('q', p.q, 'num', 'numeric', '枚数') +
+    `<td class="dircell" data-label="木目の向き（木目＝合板の長辺方向）"><div class="seg" role="radiogroup" aria-label="木目の向き">${seg}</div></td>` +
+    `<td class="ops"><button type="button" data-act="copy" tabindex="-1" title="この行を複製">⧉</button><button type="button" class="del" data-act="del" tabindex="-1" title="この行を削除">✕</button></td></tr>`;
+}
+const rowHtml = (kind, x) => kind === 'sheet' ? sheetRowHtml(x) : partRowHtml(x);
+
+// 新しい行は厚みも空欄（違う厚みのまま計算してしまうのを防ぐ）
+function blankItem(kind){
+  return kind === 'sheet' ? {id: newId(), t: '', a: '', b: ''}
+    : {id: newId(), name: '', t: '', a: '', b: '', q: '', dir: 'free'};
+}
+// 部材の行に何か入力されたら、枚数が空欄のときだけ「1」を入れる（空の行は枚数も空欄のまま）
+function fillDefaultQ(kind, item){
+  if (kind !== 'part' || !isBlank(item.q) || isBlankRow(kind, item)) return false;
+  item.q = '1';
+  return true;
+}
+// 表の一番下に、いつも「入力用の空の行」を1行置いておく
+function ensureTrailing(kind){
+  const list = listOf(kind);
+  if (list.length && isBlankRow(kind, list[list.length - 1])) return false;
+  list.push(blankItem(kind));
+  return true;
+}
+
+function validCell(k, v){
+  if (k === 'name' || isBlank(v)) return true;
+  if (k === 'q'){ const s = normStr(v); return /^\d+$/.test(s) && +s >= 1 && +s <= 500; }
+  return !isNaN(num(v));
+}
+
+// 行番号・入力チェック・件数などの表示を更新
+function updateMeta(kind){
+  const list = listOf(kind), rows = bodyOf(kind).rows;
+  let bad = 0, need = 0, filled = 0, total = 0;
+  list.forEach((x, i) => {
+    const tr = rows[i]; if (!tr) return;
+    const rowBlank = isBlankRow(kind, x);
+    const blank = rowBlank && i === list.length - 1;
+    tr.classList.toggle('blank', blank);
+    tr.cells[0].textContent = blank ? '' : i + 1;
+    tr.querySelectorAll('input[data-k]').forEach(inp => {
+      const k = inp.dataset.k;
+      const ok = validCell(k, inp.value);
+      const missing = ok && !rowBlank && ['t', 'a', 'b'].includes(k) && isBlank(inp.value);  // 入力が必要な空欄
+      inp.parentNode.classList.toggle('bad', !ok);
+      inp.parentNode.classList.toggle('need', missing);
+      if (!ok) bad++;
+      if (missing) need++;
+    });
+    if (!isBlankRow(kind, x)){
+      filled++;
+      const q = normStr(x.q);
+      total += /^\d+$/.test(q) ? +q : (q === '' ? 1 : 0);
+    }
+  });
+  const how = '表のセルに直接入力するか、エクセル等でコピーした表を貼り付けてください。';
+  if (kind === 'sheet') $('#sheetCount').textContent = filled ? `合板 ${filled}種類` : `合板がまだありません。${how}（上の「よく使うサイズ」のボタンでも追加できます）`;
+  else $('#partCount').textContent = filled ? `部材 ${filled}種類・合計 ${total}枚` : `部材がまだありません。${how}`;
+  const msgs = [];
+  if (bad) msgs.push(`赤いセルが ${bad}か所あります。数字（枚数は1以上の整数）で入力してください。`);
+  if (need) msgs.push(`黄色いセル（${need}か所）が空欄です。厚み・寸法を入力してください。`);
+  $(kind === 'sheet' ? '#sheetWarn' : '#partWarn').textContent = msgs.join(' ');
+}
+
+function renderInputs(){
+  for (const kind of ['sheet', 'part']){
+    ensureTrailing(kind);
+    bodyOf(kind).innerHTML = listOf(kind).map(x => rowHtml(kind, x)).join('');
+    updateMeta(kind);
+  }
+  $('#kerf').value = state.kerf;
+  $('#title').value = state.title;
+}
+
+// 計算に関係する入力内容だけを1つの文字列にまとめる（空の行や並べ替え用の番号は含めない）
+function inputSig(){
+  const pick = (kind, keys) => listOf(kind).filter(x => !isBlankRow(kind, x))
+    .map(x => keys.map(k => k === 'q' && isBlank(x.q) ? '1' : normStr(x[k])));
+  return JSON.stringify([normStr(state.kerf), pick('sheet', COLS.sheet), pick('part', COLS.part)]);
+}
+const CALC_LABEL = '▶ 木取りを計算する', RECALC_LABEL = '↻ 最新の入力内容で計算し直す';
+const isStale = () => !!lastResult && inputSig() !== calcSig;
+// 入力が変わったら保存し、表示中の木取り図が古いかどうかを画面に反映する
+function markStale(){
+  persist();
+  const stale = isStale(), r = $('#results'), btn = $('#btnCalc');
+  r.classList.toggle('is-stale', stale);
+  btn.classList.toggle('attn', stale);
+  if (!btn.disabled) btn.textContent = stale ? RECALC_LABEL : CALC_LABEL;
+  const bar = r.querySelector('.stalebar');
+  if (stale && !bar){
+    r.insertAdjacentHTML('afterbegin', `<div class="stalebar" role="status">
+      <span class="stalemsg"><b>⚠ 入力内容が変わりました。</b>下の木取り図は、変更前の古い内容です。</span>
+      <button type="button" class="primary small no-print" data-recalc>↻ 計算し直す</button></div>`);
+  } else if (!stale && bar) bar.remove();
+}
+// 古い木取り図を保存・印刷しようとしたときの確認
+const okToOutput = () => !isStale() || confirm('入力内容が変わっているため、この木取り図は変更前の古い内容です。\n\nそれでも保存・印刷しますか？\n（最新の図にするには「キャンセル」を押してから「計算し直す」を押してください）');
+
+function focusCell(tr, col){
+  const el = col === 'dir' ? tr.querySelector('.seg .on') : tr.querySelector(`[data-k="${col}"]`);
+  if (!el) return;
+  el.focus();
+  if (el.select) el.select();
+}
+
+function setDir(kind, tr, d){
+  const item = listOf(kind).find(x => x.id === tr.dataset.id);
+  if (!item) return;
+  item.dir = d;
+  tr.querySelectorAll('.seg button').forEach(b => {
+    const on = b.dataset.d === d;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+  });
+  markStale();
+}
+
+// 貼り付けた表を、指定の行・列から書き込む
+function applyGrid(kind, startRow, startCol, grid){
+  const list = listOf(kind), cols = COLS[kind];
+  grid.forEach((cells, r) => {
+    const i = startRow + r;
+    while (list.length <= i) list.push(blankItem(kind));
+    const item = list[i];
+    cells.forEach((v, c) => {
+      const k = cols[startCol + c];
+      if (!k) return;
+      if (k === 'dir') item.dir = parseDir(v) || item.dir;
+      else item[k] = k === 'name' ? v : normStr(v);
+    });
+    if (kind === 'sheet') normalizeSheet(item);
+    fillDefaultQ(kind, item);
+  });
+}
+// 列がはみ出すときは、切り捨ててよいか確認する（やめる場合は false）
+function confirmOverflow(kind, startCol, grid){
+  const cols = COLS[kind], avail = cols.length - startCol;
+  const extra = overflowCols(grid, avail);
+  if (!extra) return true;
+  const names = {t: '厚み', a: kind === 'sheet' ? '長辺' : '辺A', b: kind === 'sheet' ? '短辺' : '辺B', name: '部材名', q: '枚数', dir: '木目の向き'};
+  const range = `「${names[cols[startCol]]}」〜「${names[cols[cols.length - 1]]}」`;
+  return confirm(`貼り付けるデータの列数が、表に入る列数より多くなっています。\n\n表に入るのは ${range} の ${avail}列です。\nそれより右側の ${extra}列分のデータは切り捨てられます。\n\nこのまま貼り付けますか？\n（「キャンセル」を押すと貼り付けをやめます。エクセル側の列の並びを確認してください）`);
+}
+function pasteStartRow(kind){
+  const list = listOf(kind);
+  return list.length && isBlankRow(kind, list[list.length - 1]) ? list.length - 1 : list.length;
+}
+
+function bindTable(kind){
+  const tb = bodyOf(kind);
+  const rowItem = tr => listOf(kind).find(x => x.id === tr.dataset.id);
+  tb.addEventListener('input', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k;
+    const item = tr && k && rowItem(tr); if (!item) return;
+    item[k] = e.target.value;
+    if (k !== 'q' && fillDefaultQ(kind, item)) tr.querySelector('[data-k="q"]').value = '1';
+    if (ensureTrailing(kind)){
+      const list = listOf(kind);
+      tb.insertAdjacentHTML('beforeend', rowHtml(kind, list[list.length - 1]));
+    }
+    updateMeta(kind); markStale();
+  });
+  // 合板：入力し終えたとき、長辺に小さい数字が入っていたら入れ替える
+  if (kind === 'sheet') tb.addEventListener('change', e => {
+    const tr = e.target.closest('tr');
+    const item = tr && rowItem(tr);
+    if (!item || !normalizeSheet(item)) return;
+    tr.querySelector('[data-k="a"]').value = item.a;
+    tr.querySelector('[data-k="b"]').value = item.b;
+    markStale();
+    toast('大きい方の数字を「長辺」に入れ替えました。', false);
+  });
+  tb.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const tr = btn.closest('tr'), list = listOf(kind);
+    const idx = list.findIndex(x => x.id === tr.dataset.id);
+    if (idx < 0) return;
+    if (btn.dataset.d){ setDir(kind, tr, btn.dataset.d); return; }
+    if (btn.dataset.act === 'del'){
+      snapshot(); list.splice(idx, 1); renderInputs(); markStale();
+      toast('1行を削除しました。', true);
+    } else if (btn.dataset.act === 'copy'){
+      list.splice(idx + 1, 0, Object.assign({}, list[idx], {id: newId()}));
+      renderInputs(); markStale();
+      focusCell(bodyOf(kind).rows[idx + 1], 'name');
+    }
+  });
+  tb.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;          // 日本語変換中のEnterは邪魔しない
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const seg = e.target.closest('.seg');
+    const col = seg ? 'dir' : e.target.dataset.k; if (!col) return;
+    if (seg){
+      const order = DIRS.map(d => d[0]);
+      let d = null;
+      const cur = order.indexOf(e.target.dataset.d);
+      if (e.key === 'ArrowRight') d = order[(cur + 1) % 3];
+      else if (e.key === 'ArrowLeft') d = order[(cur + 2) % 3];
+      else if (/^[aA]$/.test(e.key)) d = 'A';
+      else if (/^[bB]$/.test(e.key)) d = 'B';
+      else if (/^[fF0]$/.test(e.key)) d = 'free';
+      if (d){ e.preventDefault(); setDir(kind, tr, d); tr.querySelector('.seg .on').focus(); return; }
+    }
+    let step = 0;
+    if (e.key === 'Enter') step = e.shiftKey ? -1 : 1;
+    else if (e.key === 'ArrowDown') step = 1;
+    else if (e.key === 'ArrowUp') step = -1;
+    if (!step) return;
+    e.preventDefault();
+    const rows = [...tb.rows], next = rows[rows.indexOf(tr) + step];
+    if (next) focusCell(next, col);
+  });
+  tb.addEventListener('paste', e => {
+    const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!/[\t\n]/.test(text.trim())) return;                  // 1セル分なら普通に貼り付け
+    e.preventDefault();
+    const grid = parseGrid(text); if (!grid.length) return;
+    const startCol = COLS[kind].indexOf(k);
+    if (!confirmOverflow(kind, startCol, grid)) return;
+    snapshot();
+    const tr = e.target.closest('tr');
+    applyGrid(kind, listOf(kind).findIndex(x => x.id === tr.dataset.id), startCol, grid);
+    renderInputs(); markStale();
+    toast(`${grid.length}行を貼り付けました。`, true);
+  });
+}
+
+/* ---- 「コピーした表を一括追記」ボタン ----
+   コピー済みの表をボタン1つで読み取り、表の最後に追加する（スマホでセルを選んで貼るより簡単）。
+   ブラウザが読み取りを許可しない場合だけ、貼り付け用の小窓を出す。 */
+const COL_GUIDE = {
+  sheet: '列の順番：<b>厚み ｜ 長辺 ｜ 短辺</b>（長辺と短辺が逆でも、大きい方を長辺として読み取ります）',
+  part: '列の順番：<b>部材名 ｜ 厚み ｜ 辺A ｜ 辺B ｜ 枚数 ｜ 木目の向き</b>（木目の向きは「A」「B」「自由」または空欄）'
+};
+const APPEND_NOTE = '<span class="appendnote">※「一括追記」は、入力済みの行の下に追加します</span>';
+function addRowsFromText(kind, text){
+  const grid = /[\t\n]/.test(String(text).trim()) ? parseGrid(text) : [];
+  if (!grid.length){
+    toast('コピーされた表が見つかりませんでした。エクセルなどで範囲を選んで「コピー」してから、もう一度押してください。', false);
+    return;
+  }
+  if (!confirmOverflow(kind, 0, grid)) return;
+  snapshot();
+  applyGrid(kind, pasteStartRow(kind), 0, grid);
+  renderInputs(); markStale();
+  toast(`${grid.length}行を表の最後に追加しました。`, true);
+}
+async function pasteFromClipboard(kind){
+  let text = null;
+  if (navigator.clipboard && navigator.clipboard.readText){
+    try { text = await navigator.clipboard.readText(); } catch (e) { text = null; }
+  }
+  if (text === null) openPasteDialog(kind);
+  else addRowsFromText(kind, text);
+}
+function openPasteDialog(kind){
+  const dlg = $('#pasteDlg');
+  if (typeof dlg.showModal !== 'function'){ alert('お使いのブラウザでは、この機能が使えません。表のセルに直接貼り付けてください。'); return; }
+  $('#pasteCols').innerHTML = COL_GUIDE[kind];
+  $('#pasteText').value = '';
+  dlg.dataset.kind = kind;
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('#pasteText').focus();
+}
+function onPasteDialogClose(){
+  const dlg = $('#pasteDlg');
+  if (dlg.returnValue === 'ok') addRowsFromText(dlg.dataset.kind, $('#pasteText').value);
+}
+function clearList(kind){
+  const label = kind === 'sheet' ? '合板' : '部材';
+  if (!listOf(kind).some(x => !isBlankRow(kind, x))){ toast(`${label}の表は、すでに空です。`, false); return; }
+  if (!confirm(kind === 'sheet' ? '登録されている合板リストをすべて削除しますか？' : '入力されている部材リストをすべて削除しますか？')) return;
+  snapshot();
+  listOf(kind).length = 0;
+  renderInputs(); markStale();
+  toast(`${label}の表を消しました。`, true);
+}
+
+function bindInputs(){
+  bindTable('sheet');
+  bindTable('part');
+  $('#kerf').addEventListener('input', e => { state.kerf = e.target.value; markStale(); });
+  $('#title').addEventListener('input', e => { state.title = e.target.value; persist(); });
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const [a, c] = b.dataset.preset.split(',');
+    const i = pasteStartRow('sheet');
+    applyGrid('sheet', i, 0, [['', a, c]]);
+    renderInputs(); markStale();
+    focusCell(bodyOf('sheet').rows[i], 't');               // 続けて厚みを入力できるように
+  }));
+  document.querySelectorAll('[data-paste]').forEach(b => b.addEventListener('click', () => pasteFromClipboard(b.dataset.paste)));
+  document.querySelectorAll('[data-guide]').forEach(el => { el.innerHTML = `<span>${COL_GUIDE[el.dataset.guide]}</span>${APPEND_NOTE}`; });
+  $('#pasteDlg').addEventListener('close', onPasteDialogClose);
+  document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => clearList(b.dataset.clear)));
+  $('#nameIn').addEventListener('keydown', e => {          // Enterで「保存する」
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); $('#nameDlg').close('ok'); }
+  });
+  // ②の「サンプルを入れる」は部材リストだけを入れ替える（①の合板・刃幅・作品名はそのまま）
+  $('#btnSample').addEventListener('click', () => {
+    if (state.parts.some(x => !isBlankRow('part', x)) &&
+        !confirm('入力されている部材リストは、サンプルに置き換わります。よろしいですか？\n（①の合板リストはそのまま残ります）')) return;
+    snapshot(); state.parts = sampleData().parts; renderInputs(); markStale();
+    toast('部材リストにサンプルを入れました。', true);
+  });
+  $('#btnCalc').addEventListener('click', calcAndShow);
+  // 結果エリアのボタン（結果は描き直されるので、まとめてここで受け付ける）
+  $('#results').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-recalc')) calcAndShow();
+    else if (b.hasAttribute('data-print')) printSheetsNow();
+    else if (b.dataset.png) savePng(b);
+  });
+  $('#btnExport').addEventListener('click', exportFile);
+  $('#btnData').addEventListener('click', () => openDataDlg(false));
+  $('#btnApp').addEventListener('click', () => openDataDlg(true));
+  document.querySelectorAll('.devtabs [data-dev]').forEach(b => b.addEventListener('click', () => showDev(b.dataset.dev)));
+  document.querySelectorAll('[data-install]').forEach(b => b.addEventListener('click', installApp));
+  $('#btnWipe').addEventListener('click', wipeStored);
+  $('#btnImport').addEventListener('click', () => $('#fileIn').click());
+  $('#fileIn').addEventListener('change', importFile);
+}
+
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/* ---- ファイルに保存（名前を付けて保存） ---- */
+const ymd = (sep = '') => { const d = new Date(), p = n => String(n).padStart(2, '0'); return [d.getFullYear(), p(d.getMonth() + 1), p(d.getDate())].join(sep); };
+function cleanFileName(s){
+  return String(s || '').trim().replace(/\.(json|png|pdf)$/i, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
+}
+// 保存するときのファイル名の候補（作品名があれば作品名、なければ日付）
+const titleBase = () => cleanFileName(state.title);
+const fileNames = {
+  data: () => titleBase() || `木取り_${ymd()}`,
+  pdf: () => titleBase() ? `${titleBase()}_木取り図` : `木取り図_${ymd()}`,
+  png: no => `${titleBase() || '木取り図'}_${no}`
+};
+const sheetNo = i => String(i).padStart(2, '0');   // 合板の通し番号（01, 02, …）
+// ファイル名を入力してもらう（やめたときは null）
+function askFileName(def, ext, title){
+  const dlg = $('#nameDlg');
+  if (typeof dlg.showModal !== 'function'){
+    const n = prompt('保存するファイルの名前を入力してください', def);
+    return Promise.resolve(n === null ? null : (cleanFileName(n) || def));
+  }
+  $('#nameTitle').textContent = title;
+  $('#nameExt').textContent = ext;
+  $('#nameIn').value = def;
+  $('#nameNote').textContent = 'お使いのブラウザでは、ふつうは「ダウンロード」フォルダに保存されます。（ブラウザの設定で「保存する前に保存先を確認する」をオンにすると、毎回保存先を選べます）';
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('#nameIn').select();
+  return new Promise(res => dlg.addEventListener('close', () => {
+    res(dlg.returnValue === 'ok' ? (cleanFileName($('#nameIn').value) || def) : null);
+  }, {once: true}));
+}
+// 名前（と保存先）を選んで保存する。makeBlob はファイルの中身を作る関数。保存したファイル名を返す（やめたときは null）
+async function saveAs({def, ext, mime, desc, title, makeBlob}){
+  // 対応ブラウザ（パソコン版のChrome・Edgeなど）では「名前を付けて保存」の画面で、名前と保存先を選べる
+  if (window.showSaveFilePicker){
+    try {
+      const h = await window.showSaveFilePicker({suggestedName: def + ext, types: [{description: desc, accept: {[mime]: [ext]}}]});
+      const blob = await makeBlob();
+      const w = await h.createWritable();
+      await w.write(blob); await w.close();
+      return h.name;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return null;     // 保存をやめた
+      /* それ以外（使えない環境など）は、下のファイル名入力に切り替える */
+    }
+  }
+  const name = await askFileName(def, ext, title);
+  if (!name) return null;
+  download(await makeBlob(), name + ext);
+  return name + ext;
+}
+async function exportFile(){
+  const clean = {
+    app: 'KIDORU Ver.1.00',
+    title: state.title.trim(),
+    kerf: state.kerf,
+    sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
+    parts: state.parts.filter(x => !isBlankRow('part', x)).map(({name, t, a, b, q, dir}) => ({name, t, a, b, q, dir}))
+  };
+  const json = JSON.stringify(clean, null, 1);
+  const saved = await saveAs({def: fileNames.data(), ext: '.json', mime: 'application/json', desc: '木取りデータ', title: 'ファイルに保存',
+    makeBlob: () => new Blob([json], {type: 'application/json'})});
+  if (!saved) return;
+  if (!state.title.trim()){ state.title = cleanFileName(saved).slice(0, 40); $('#title').value = state.title; persist(); }  // 作品名が空なら、付けた名前を作品名にする
+  toast(`「${saved}」に保存しました。`, false);
+}
+function importFile(e){
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d = null;
+    try { d = sanitize(JSON.parse(rd.result)); } catch (er) { d = null; }
+    if (!d){ alert('このファイルは読み込めませんでした。このツールで「ファイルに保存」したファイルを選んでください。'); return; }
+    if (!d.title) d.title = cleanFileName(f.name).slice(0, 40);   // 作品名のない古いファイルは、ファイル名を作品名にする
+    snapshot(); state = d; renderInputs(); clearResults();
+    toast(`「${f.name}」を読み込みました。`, true);
+  };
+  rd.onerror = () => alert('ファイルを読み込めませんでした。');
+  rd.readAsText(f);
+}
+
+/* ---- 結果の表示 ---- */
+function clearResults(){ lastResult = null; $('#results').innerHTML = ''; markStale(); }
+
+function colorOf(i){ return `hsl(${(i * 47 + 20) % 360},55%,80%)`; }
+
+function cw(s){ let w = 0; for (const ch of s) w += ch.charCodeAt(0) < 256 ? 0.58 : 1.0; return w; }
+
+// 中央の文字（部材名など）を、部材の大きさに合わせて入る大きさで置く。入らなければ null
+// 候補の中から、いちばん大きな文字で書けるものを選ぶ（同じくらいなら先の候補を優先）
+function centerLabel(w, h, choices, base, minFs){
+  let best = null;
+  for (const lines of choices) for (const rot of [false, true]){
+    const ww = rot ? h : w, hh = rot ? w : h;
+    const fs = Math.min(base, 0.9 * ww / Math.max(...lines.map(cw)), 0.85 * hh / (lines.length * 1.25));
+    if (fs >= minFs && (!best || fs > best.fs * 1.15)) best = {lines, rot, fs};
+  }
+  return best;
+}
+function labelSvg(cx, cy, lab, attrs){
+  const n = lab.lines.length, lh = lab.fs * 1.25;
+  const tr = lab.rot ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+  return `<g${tr} font-size="${lab.fs}" text-anchor="middle" ${attrs}>` +
+    lab.lines.map((t, i) => `<text x="${cx}" y="${cy - (n - 1) * lh / 2 + i * lh + lab.fs * 0.36}">${esc(t)}</text>`).join('') + '</g>';
+}
+// 寸法線（両端に矢印）と寸法の数字。x1===x2 なら縦向き（数字は90度回して書く）
+function dimSvg(x1, y1, x2, y2, label, fs, color, halo){
+  const v = x1 === x2, a = fs * 0.5, hw = fs * 0.2, lw = fs * 0.06;
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+  const tri = pts => `<polygon points="${pts.map(q => q.join(',')).join(' ')}" fill="${color}"/>`;
+  let g = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${lw}"/>`;
+  g += v ? tri([[x1, y1], [x1 - hw, y1 + a], [x1 + hw, y1 + a]]) + tri([[x2, y2], [x2 - hw, y2 - a], [x2 + hw, y2 - a]])
+         : tri([[x1, y1], [x1 + a, y1 - hw], [x1 + a, y1 + hw]]) + tri([[x2, y2], [x2 - a, y2 - hw], [x2 - a, y2 + hw]]);
+  const tr = v ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+  return g + `<text x="${cx}" y="${cy + fs * 0.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${color}" stroke="${halo}" stroke-width="${fs * 0.45}" stroke-linejoin="round" paint-order="stroke"${tr}>${esc(label)}</text>`;
+}
+
+// 部材1つ分の寸法と名前。上辺の内側に横の長さ、左辺の内側に縦の長さを書く
+function pieceDims(x, y, w, h, name, fill, base, minFs){
+  const tw = fmt(w), th = fmt(h), gap = base * 0.2;
+  const nm = name.length > 12 ? name.slice(0, 11) + '…' : name;
+  const nameAt = (ix, iy, iw, ih) => {
+    const lab = iw > 0 && ih > 0 && centerLabel(iw, ih, [[nm]], base * 1.1, minFs);
+    return lab ? labelSvg(ix + iw / 2, iy + ih / 2, lab, 'fill="#222" font-weight="600"') : '';
+  };
+  // ふつうの部材：上辺と左辺に寸法線
+  const fd = Math.min(base, 0.7 * w / cw(tw), 0.7 * h / cw(th), 0.3 * h, 0.3 * w);
+  if (fd >= minFs){
+    const off = fd * 0.8;
+    return dimSvg(x + gap, y + off, x + w - gap, y + off, tw, fd, DIM, fill) +
+      dimSvg(x + off, y + h - gap, x + off, y + gap, th, fd, DIM, fill) +
+      nameAt(x + off * 2, y + off * 2, w - off * 2.4, h - off * 2.4);
+  }
+  // 細長い部材：長い方向は中央に寸法線、短い方の長さは端に数字だけ
+  const tall = h >= w, along = tall ? h : w, across = tall ? w : h, ta = tall ? th : tw, tc = tall ? tw : th;
+  const fs = Math.min(base, 0.85 * across / cw(tc), 0.25 * along);       // 短い辺の数字
+  const fl = Math.min(base, 0.6 * (along - fs * 2) / cw(ta), 0.6 * across);  // 長い辺の寸法
+  if (fs >= minFs * 0.75 && fl >= minFs * 0.75){
+    const s0 = fs * 1.5, mid = tall ? x + w / 2 : y + h / 2;
+    let g = tall
+      ? `<text x="${mid}" y="${y + fs * 1.05}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${DIM}">${tc}</text>` + dimSvg(mid, y + h - gap, mid, y + s0, ta, fl, DIM, fill)
+      : `<text transform="translate(${x + fs * 1.05},${mid}) rotate(-90)" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${DIM}">${tc}</text>` + dimSvg(x + s0, mid, x + w - gap, mid, ta, fl, DIM, fill);
+    return g;
+  }
+  // それでも入らないほど小さい部材：中央に「横×縦」
+  const lab = centerLabel(w, h, [[nm, `${tw}×${th}`], [`${tw}×${th}`]], base, minFs * 0.6);
+  return lab ? labelSvg(x + w / 2, y + h / 2, lab, `fill="${DIM}" font-weight="700"`) : '';
+}
+
+let svgSeq = 0;
+const DIM = '#1d3f8f';   // 寸法の色（紺）
+function sheetSvg(sh, colors){
+  const {st, placed, cuts} = sh;
+  const L = st.L, S = st.S, pad = L * 0.065;
+  const W = L + pad * 1.5, H = S + pad * 1.5, ox = pad, oy = pad;
+  const sw = Math.max(L / 900, 1), fs0 = L / 42;
+  const base = L / 52, minFs = L / 125;      // 部材の寸法の文字：ふつうの大きさ／これより小さいと読みにくい
+  const pid = 'h' + (svgSeq++);
+  let g = `<svg class="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="'Hiragino Sans','Yu Gothic','Meiryo',sans-serif">
+<defs><pattern id="${pid}" width="${L / 60}" height="${L / 60}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${L / 60}" height="${L / 60}" fill="#f6f1e7"/><line x1="0" y1="0" x2="0" y2="${L / 60}" stroke="#d9cdb6" stroke-width="${sw}"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="#fff"/>
+<rect x="${ox}" y="${oy}" width="${L}" height="${S}" fill="url(#${pid})" stroke="#333" stroke-width="${sw * 1.5}"/>`;
+  // 合板全体の寸法（外側）
+  const ty = oy - pad * 0.42, lx = ox - pad * 0.42;
+  g += `<line x1="${ox}" y1="${oy - pad * 0.1}" x2="${ox}" y2="${ty - fs0 * 0.4}" stroke="${DIM}" stroke-width="${sw * 0.7}"/><line x1="${ox + L}" y1="${oy - pad * 0.1}" x2="${ox + L}" y2="${ty - fs0 * 0.4}" stroke="${DIM}" stroke-width="${sw * 0.7}"/>`;
+  g += `<line x1="${ox - pad * 0.1}" y1="${oy}" x2="${lx - fs0 * 0.4}" y2="${oy}" stroke="${DIM}" stroke-width="${sw * 0.7}"/><line x1="${ox - pad * 0.1}" y1="${oy + S}" x2="${lx - fs0 * 0.4}" y2="${oy + S}" stroke="${DIM}" stroke-width="${sw * 0.7}"/>`;
+  g += dimSvg(ox, ty, ox + L, ty, fmt(L), fs0, DIM, '#fff');
+  g += dimSvg(lx, oy + S, lx, oy, fmt(S), fs0, DIM, '#fff');
+  g += `<text x="${ox + L}" y="${oy + S + pad * 0.42}" font-size="${fs0 * 0.8}" text-anchor="end" fill="#8a5a2b" font-weight="700">木目の方向（合板の長辺） →</text>`;
+
+  for (const p of placed){
+    const x = ox + p.x, y = oy + p.y, it = p.it, fill = colors.get(it.pid);
+    g += `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" fill="${fill}" stroke="#333" stroke-width="${sw}"/>`;
+    if (it.dir !== 'free'){
+      for (const f of [0.35, 0.65]){
+        g += `<line x1="${x + p.w * 0.12}" y1="${y + p.h * f}" x2="${x + p.w * 0.94}" y2="${y + p.h * f}" stroke="#8a5a2b" stroke-opacity=".25" stroke-width="${sw * 0.8}"/>`;
+      }
+    }
+    // 上辺・左辺の内側に、その辺の長さを書く（入らないほど小さい部材は、中央に「横×縦」でまとめて書く）
+    g += pieceDims(x, y, p.w, p.h, it.name, fill, base, minFs);
+  }
+  // 切る線（赤い点線）と切る順番
+  const r = L / 120;
+  cuts.forEach((c, i) => {
+    if (c.o === 'h'){
+      g += `<line x1="${ox + c.from}" y1="${oy + c.pos}" x2="${ox + c.to}" y2="${oy + c.pos}" stroke="#d6281b" stroke-width="${sw * 1.4}" stroke-dasharray="${L / 100} ${L / 200}"/>`;
+    } else {
+      g += `<line x1="${ox + c.pos}" y1="${oy + c.from}" x2="${ox + c.pos}" y2="${oy + c.to}" stroke="#d6281b" stroke-width="${sw * 1.4}" stroke-dasharray="${L / 100} ${L / 200}"/>`;
+    }
+    const bx = c.o === 'h' ? ox + c.to - r * 1.3 : ox + c.pos;
+    const by = c.o === 'h' ? oy + c.pos : oy + c.to - r * 1.3;
+    g += `<circle cx="${bx}" cy="${by}" r="${r}" fill="#d6281b"/><text x="${bx}" y="${by + r * 0.38}" font-size="${r * 1.15}" text-anchor="middle" fill="#fff" font-weight="bold">${i + 1}</text>`;
+  });
+  return g + '</svg>';
+}
+
+function pct(a, b){ return b > 0 ? (a / b * 100).toFixed(1) : '0.0'; }
+const HOWTO_READ = '部材の上辺・左辺の内側にある紺色の数字が、その辺の長さ（mm）です。部材の中の細い線は、木目の向きを指定した部材です。赤い点線が切る線、丸い番号が切る順番の目安です。';
+const PRINT_BAR = `<div class="actions no-print"><button type="button" class="primary" data-print>📄 A4のカット依頼書をPDF保存・印刷</button>
+  <span class="hint" style="margin:0">すべての木取り図をA4横向きの用紙にまとめます。PDFにするときは、印刷画面の送り先（プリンター）で「PDFに保存」を選んでください。</span></div>`;
+const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
+
+/* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
+const CREDIT = 'KIDORU Ver.1.00 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.00 / by YAGU-LAB</div>';
+function printSheets(res, colors){
+  const total = res.groups.reduce((t, g) => t + g.count, 0);
+  const pages = total + 1;
+  const d = ymd('/'), pj = state.title.trim();
+  const head = (no, title) => `<div class="pp-head"><b>${title}</b><span>${pj ? esc(pj) + ' ・ ' : ''}${d} ・ ${no} / ${pages}ページ</span></div>`;
+  // 表紙：買う合板と、切り出す部材の一覧
+  let buy = '', list = '', n = 0;
+  for (const g of res.groups){
+    const by = new Map();
+    for (const s of g.sheets){ const k = s.st.id; if (!by.has(k)) by.set(k, {st: s.st, n: 0}); by.get(k).n++; }
+    for (const v of by.values()) buy += `<tr><td>${fmt(g.t)}mm</td><td>${fmt(v.st.L)} × ${fmt(v.st.S)}mm</td><td class="r"><b>${v.n}枚</b></td></tr>`;
+    const parts = new Map();
+    for (const s of g.sheets) for (const p of s.placed){
+      const k = p.it.pid; if (!parts.has(k)) parts.set(k, {it: p.it, n: 0}); parts.get(k).n++;
+    }
+    for (const v of parts.values()){
+      list += `<tr><td class="r">${++n}</td><td><i class="sw" style="background:${colors.get(v.it.pid)}"></i>${esc(v.it.name)}</td><td>${fmt(g.t)}mm</td>
+        <td>${fmt(v.it.a)} × ${fmt(v.it.b)}mm</td><td class="r"><b>${v.n}枚</b></td><td>${DIR_TEXT[v.it.dir] || ''}</td></tr>`;
+    }
+  }
+  let h = `<div id="printArea"><div class="pp-stale">⚠ この木取り図は、入力内容を変更する前の古い内容です。</div>
+  <section class="pp">${head(1, '合板カット依頼書（木取り図）')}
+    <h1 class="pp-title">${pj ? `${esc(pj)}<small>合板カット依頼書</small>` : '合板カット依頼書'}</h1>
+    <div class="pp-who"><span>お名前</span><span>ご連絡先</span><span>受取日</span></div>
+    <div class="pp-cols">
+      <div><h2>ご用意いただく合板</h2>
+        <table class="pp-t"><tr><th>厚み</th><th>サイズ（長辺×短辺）</th><th class="r">枚数</th></tr>${buy}
+        <tr class="tot"><td colspan="2">合計</td><td class="r"><b>${total}枚</b></td></tr></table>
+        <h2>カットについてのお願い</h2>
+        <ul class="pp-notes">
+          <li>寸法はすべて<b>仕上がり寸法（mm）</b>です。</li>
+          <li>刃幅（切りしろ）<b>${fmt(res.kerf)}mm</b> を見込んで配置しています。</li>
+          <li>図の横方向が合板の長辺（<b>木目の方向</b>）です。</li>
+          <li>各部材の<b>上辺・左辺の内側の数字</b>が、その辺の長さです。</li>
+          <li><b>赤い点線</b>が切る線、<b>丸い番号</b>が切る順番の目安です。</li>
+          <li>残った部分（斜線）は端材です。</li>
+        </ul></div>
+      <div><h2>切り出す部材の一覧</h2>
+        <table class="pp-t"><tr><th class="r">No</th><th>部材名</th><th>厚み</th><th>寸法（辺A×辺B）</th><th class="r">枚数</th><th>木目の向き</th></tr>${list}</table></div>
+    </div>
+  ${PP_CREDIT}</section>`;
+  // 2ページ目から：合板1枚ごとの木取り図
+  let no = 1;
+  res.groups.forEach(g => g.sheets.forEach((sh, si) => {
+    no++;
+    const rows = new Map();
+    for (const p of sh.placed){
+      const k = `${p.it.pid}|${p.w}|${p.h}`;
+      if (!rows.has(k)) rows.set(k, {it: p.it, w: p.w, h: p.h, n: 0}); rows.get(k).n++;
+    }
+    const items = [...rows.values()].map(v => `<div class="pp-item"><span class="ck"></span><i class="sw" style="background:${colors.get(v.it.pid)}"></i>
+      <span class="nm">${esc(v.it.name)}</span><span class="sz">横${fmt(v.w)} × 縦${fmt(v.h)}</span><b>${v.n}枚</b></div>`).join('');
+    const svgH = Math.max(100, 150 - Math.ceil(rows.size / 3) * 8);   // 部材の一覧が長いときは図を少し小さくして1ページに収める
+    h += `<section class="pp">${head(no, `<span class="sheetno">${sheetNo(no - 1)}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（${fmt(g.t)}mmの全${g.count}枚中）`)}
+      <div class="pp-sub">合板 <b>${fmt(sh.st.L)} × ${fmt(sh.st.S)}mm</b> ・ カット ${sh.cuts.length}回 ・ 刃幅 ${fmt(res.kerf)}mm ・ 図の横方向＝長辺（木目の方向）</div>
+      <div class="pp-svg" style="height:${svgH}mm">${sheetSvg(sh, colors)}</div>
+      <div class="pp-items">${items}</div>
+    ${PP_CREDIT}</section>`;
+  }));
+  return h + '</div>';
+}
+// 印刷用のページを、最新の作品名で作り直す（ブラウザのメニューから印刷したときも使われる）
+let lastColors = null;
+function buildPrintArea(){
+  const old = $('#printArea'); if (old) old.remove();
+  if (lastResult && lastResult.groups.length) $('#results').insertAdjacentHTML('beforeend', printSheets(lastResult, lastColors));
+}
+// 印刷（PDF保存）。PDFのファイル名の候補になるよう、一時的にページの題名を変える
+const APP_TITLE = document.title;
+window.addEventListener('beforeprint', () => { buildPrintArea(); document.title = fileNames.pdf(); });
+window.addEventListener('afterprint', () => { document.title = APP_TITLE; });
+function printSheetsNow(){
+  if (okToOutput()) window.print();
+}
+
+function renderResults(res){
+  const box = $('#results');
+  let h = '';
+  if (res.errors.length) h += res.errors.map(m => `<div class="msg err">⚠ ${esc(m)}</div>`).join('');
+  if (res.warnings.length) h += res.warnings.map(m => `<div class="msg warn">ℹ ${esc(m)}</div>`).join('');
+  if (!res.groups.length){
+    box.innerHTML = h || '<div class="msg warn">計算できる内容がありませんでした。</div>';
+    return;
+  }
+  const colors = lastColors = new Map();
+  state.parts.forEach((p, i) => colors.set(p.id, colorOf(i)));
+
+  let totSheets = 0, totPart = 0, totSheet = 0, totCuts = 0;
+  let rows = '';
+  for (const g of res.groups){
+    const by = new Map();
+    for (const s of g.sheets){
+      const key = s.st.id; if (!by.has(key)) by.set(key, {st: s.st, n: 0}); by.get(key).n++;
+    }
+    const detail = [...by.values()].map(v => `${fmt(v.st.L)}×${fmt(v.st.S)}mm を ${v.n}枚`).join('<br>');
+    rows += `<tr><td><b>${fmt(g.t)}mm</b></td><td><b>${g.count}枚</b></td><td>${detail}</td><td>${g.partCount}個</td><td>${pct(g.partArea, g.sheetArea)}%</td><td>${g.cuts}回</td></tr>`;
+    totSheets += g.count; totPart += g.partArea; totSheet += g.sheetArea; totCuts += g.cuts;
+  }
+  h += `<section class="card"><h2>📋 まとめ</h2>
+    <p class="hint">刃幅（チップソー）${fmt(res.kerf)}mm で計算しました。まず合板の枚数がいちばん少なくなる配置を選び、同じ枚数なら切る回数が少ない配置を選んでいます。</p>
+    <div style="overflow-x:auto"><table class="sum"><tr><th>厚み</th><th>必要な合板</th><th>内訳（買うサイズ）</th><th>部材の数</th><th>歩留まり</th><th>カット回数</th></tr>${rows}
+    ${res.groups.length > 1 ? `<tr><td><b>合計</b></td><td><b>${totSheets}枚</b></td><td></td><td></td><td>${pct(totPart, totSheet)}%</td><td>${totCuts}回</td></tr>` : ''}
+    </table></div>
+    <p class="hint" style="margin-top:8px">※歩留まり＝合板の面積のうち、部材として使える割合です。カット回数は、合板を端から端まで切る直線カットの回数の目安です。</p>
+    ${PRINT_BAR}
+  </section>`;
+
+  let seq = 0;
+  res.groups.forEach((g, gi) => {
+    g.sheets.forEach((sh, si) => {
+      const no = sheetNo(++seq);
+      const used = sh.placed.reduce((t, p) => t + p.w * p.h, 0);
+      const cnt = new Map();
+      for (const p of sh.placed){
+        const k = p.it.pid;
+        if (!cnt.has(k)) cnt.set(k, {it: p.it, n: 0}); cnt.get(k).n++;
+      }
+      const legend = [...cnt.values()].map(v => `<span><i style="background:${colors.get(v.it.pid)}"></i>${esc(v.it.name)}（A${fmt(v.it.a)}×B${fmt(v.it.b)}）×${v.n}</span>`).join('');
+      h += `<section class="card sheetcard">
+        <h3><span class="sheetno">${no}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中）</h3>
+        <div class="meta">合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm ・ 歩留まり ${pct(used, sh.st.L * sh.st.S)}% ・ カット ${sh.cuts.length}回 ・ 図の横方向が合板の長辺（木目の方向）です。${HOWTO_READ}</div>
+        <div id="svgwrap-${gi}-${si}">${sheetSvg(sh, colors)}</div>
+        <div class="legend">${legend}</div>
+        <div class="btns no-print"><button type="button" class="small" data-png="${gi}-${si}" data-no="${no}"
+          data-cap="${no} ／ 厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中） ／ 合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm">🖼 この図を画像で保存</button></div>
+      </section>`;
+    });
+  });
+  h += `<div class="card no-print endbar">${PRINT_BAR}</div>`;
+  box.innerHTML = h;
+}
+
+// 木取り図を PNG 画像にする（上に見出しを入れる）
+function pngBlob(key, caption){
+  return new Promise((resolve, reject) => {
+    const svg = document.querySelector(`#svgwrap-${key} svg`);
+    if (!svg) return reject(new Error('no svg'));
+    const vb = svg.viewBox.baseVal, scale = 2400 / vb.width;
+    const w = Math.round(vb.width * scale), h = Math.round(vb.height * scale), top = 90;
+    const c = svg.cloneNode(true);
+    c.setAttribute('width', w); c.setAttribute('height', h);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], {type: 'image/svg+xml;charset=utf-8'}));
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h + top;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      cx.fillStyle = '#2b2620'; cx.font = 'bold 40px "Hiragino Sans","Yu Gothic","Meiryo",sans-serif';
+      cx.fillText(caption, 48, 62);
+      cx.fillStyle = '#a3957f'; cx.font = '24px "Hiragino Sans","Yu Gothic","Meiryo",sans-serif'; cx.textAlign = 'right';
+      cx.fillText(CREDIT, w - 48, 60); cx.textAlign = 'left';
+      cx.drawImage(img, 0, top, w, h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => b ? resolve(b) : reject(new Error('toBlob')), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src = url;
+  });
+}
+async function savePng(b){
+  if (!okToOutput()) return;
+  const pj = state.title.trim();
+  try {
+    const saved = await saveAs({def: fileNames.png(b.dataset.no), ext: '.png', mime: 'image/png', desc: '画像（PNG）', title: '木取り図を画像で保存',
+      makeBlob: () => pngBlob(b.dataset.png, (pj ? pj + ' ／ ' : '') + b.dataset.cap)});
+    if (saved) toast(`「${saved}」を保存しました。`, false);
+  } catch (e) {
+    alert('画像を作れませんでした。「A4のカット依頼書をPDF保存・印刷」をお使いください。');
+  }
+}
+
+function calcAndShow(){
+  const btn = $('#btnCalc');
+  btn.disabled = true; btn.textContent = '計算中…';
+  setTimeout(() => {
+    try {
+      lastResult = compute(state);
+      calcSig = inputSig();
+      renderResults(lastResult);
+      const r = $('#results'); if (r.firstChild) r.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (e) {
+      lastResult = null;
+      $('#results').innerHTML = '<div class="msg err">⚠ 計算中に問題が起きました。入力内容を確認して、もう一度お試しください。</div>';
+    }
+    btn.disabled = false;
+    markStale();
+  }, 30);
+}
+
+/* ---- 起動 ---- */
+/* ---- 端末に合わせた「アプリとして使う」案内 ---- */
+const DEVICE = (() => {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';   // 最近のiPadはMacのふりをするので、タッチ操作の有無で見分ける
+  return /Android/i.test(ua) ? 'android' : 'pc';
+})();
+const BROWSER = /Firefox\//.test(navigator.userAgent) ? 'firefox'
+  : /Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent) ? 'chromium'
+  : /Safari\//.test(navigator.userAgent) ? 'safari' : '';
+const DEV_NAME = {pc: 'パソコン', ios: 'iPhone・iPad', android: 'Androidスマホ'};
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function showDev(dev){
+  document.querySelectorAll('.devtabs [data-dev]').forEach(b => { const on = b.dataset.dev === dev; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('.devpanel').forEach(p => p.classList.toggle('on', p.dataset.dev === dev));
+}
+function setupDevGuide(){
+  const tab = document.querySelector(`.devtabs [data-dev="${DEVICE}"]`);
+  tab.insertAdjacentHTML('beforeend', '<span class="mine">お使いの端末</span>');
+  if (DEVICE === 'pc' && BROWSER){ const li = document.querySelector(`.devpanel[data-dev="pc"] [data-br="${BROWSER}"]`); if (li) li.classList.add('mine'); }
+  const note = $('#devNote');
+  if (isInstalled()){ note.textContent = '✅ いまは、アプリとして追加したKIDORUで開いています。'; note.classList.add('ok'); }
+  else note.textContent = `お使いの端末（${DEV_NAME[DEVICE]}）に合わせた案内を表示しています。ほかの端末のやり方は、下のボタンで切り替えられます。`;
+  showDev(DEVICE);
+}
+function openDataDlg(toApp){
+  const dlg = $('#dataDlg');
+  dlg.showModal();
+  if (toApp) $('#appSec').scrollIntoView({block: 'start'});
+  else dlg.scrollTop = 0;
+}
+// Chrome・Edge・Androidでは、ボタン1つでインストールできる（ブラウザが対応しているときだけボタンを出す）
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  document.querySelectorAll('[data-install]').forEach(b => { b.hidden = false; });
+});
+async function installApp(){
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice.catch(() => null);
+  installEvt = null;
+  document.querySelectorAll('[data-install]').forEach(b => { b.hidden = true; });
+}
+window.addEventListener('appinstalled', () => toast('KIDORUをアプリとして追加しました。', false));
+
+// 「データについて」から、このブラウザに保存した入力内容を消す
+function wipeStored(){
+  if (!confirm('KIDORUが覚えている入力内容（作品名・合板・部材のリスト）をすべて消しますか？\n\n残しておきたい場合は、先に「💾 ファイルに保存」をしてください。')) return;
+  snapshot();
+  state = {title: '', kerf: '3', sheets: [], parts: []};
+  renderInputs(); clearResults();
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 何もしない */ }
+  $('#dataDlg').close();
+  toast('覚えていた入力内容を消しました。', true);
+}
+
+(function init(){
+  state = load();
+  renderInputs();
+  bindInputs();
+  setupDevGuide();
+  // ホームページとして公開したときだけ、電波がなくても開けるしくみ（sw.js）を使う。パソコンでファイルを直接開いたときは何もしない
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* 使えない環境ではふつうのページとして動く */ }));
+  }
+})();
+</script>
+</body>
+</html>

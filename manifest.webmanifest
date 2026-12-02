@@ -1,0 +1,17 @@
+{
+  "name": "KIDORU 合板木取り自動判定システム",
+  "short_name": "KIDORU",
+  "description": "合板から部材を無駄なく切り出す「木取り図」を自動で作るツール",
+  "lang": "ja",
+  "id": "/kidoru/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f4ef",
+  "theme_color": "#8a5a2b",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
