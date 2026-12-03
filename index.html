@@ -125,7 +125,8 @@ table.sum th{background:var(--brown-l);font-size:13px}
 .legend span i{display:inline-block;width:12px;height:12px;border:1px solid #555;vertical-align:-1px;margin-right:4px}
 .sheetcard .btns{margin-top:8px}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 10px 18px}
-footer .privacy{margin:0 auto 6px;max-width:760px}
+footer .privacy{margin:0 auto 6px;max-width:976px}   /* 上のカードと同じ幅。パソコンでは1文が1行に収まる */
+footer .privacy .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}   /* 狭い画面では、言葉の区切りで折り返す */
 footer .privacy b{color:#5d5144}
 .linkbtn{display:inline-block;border:0;background:none;min-height:0;padding:2px 6px;font:inherit;font-size:12px;color:var(--brown);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .linkbtn:hover{background:none;color:var(--brown-d)}
@@ -411,8 +412,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <div id="results"></div>
 </main>
 <footer>
-  <p class="privacy">入力した内容は<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも前回の続きから始められます（インターネット上に送られることはありません）。<br class="pc-only">
-  別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</p>
+  <p class="privacy"><span class="sent">入力した内容は<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも続きから始められます（インターネットには送られません）。</span><span class="sent">別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</span></p>
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
