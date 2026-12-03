@@ -15,12 +15,16 @@
 <style>
 :root{
   --brown:#8a5a2b; --brown-d:#6b4421; --brown-l:#f3e6d0; --bg:#f7f4ef; --line:#e4dccf; --cell:#efe8dc;
-  --text:#2b2620; --muted:#7d7263; --red:#c0392b; --accent:#d08a3a;
+  --text:#2b2620; --muted:#6f6455; --red:#c0392b; --accent:#d08a3a;
 }
+/* Windowsの游ゴシックは、ふつうの太さだと細くかすれて見える。中くらいの太さ（Medium）と太字（Bold）だけを使う
+   （Macはヒラギノが先に選ばれるので見た目は変わらない） */
+@font-face{font-family:"YuGothicM";src:local("Yu Gothic Medium"),local("YuGothic-Medium");font-weight:100 500}
+@font-face{font-family:"YuGothicM";src:local("Yu Gothic Bold"),local("YuGothic-Bold");font-weight:600 900}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","YuGothicM","Yu Gothic","Meiryo",sans-serif;
   line-height:1.6;font-size:15px}
 header{background:linear-gradient(135deg,#8a5a2b,#6b4421);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
 header h1{margin:0;flex:1 1 240px;display:flex;align-items:center;gap:10px;min-width:0}
@@ -68,13 +72,13 @@ table.grid tbody tr:hover td{background:#fffbf5}
 table.grid td input{display:block;width:100%;height:40px;border:0;background:transparent;padding:0 9px;font:inherit;color:inherit;outline:none;border-radius:0}
 table.grid td.num input{text-align:right;font-variant-numeric:tabular-nums}
 table.grid td:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:#fffdf9}
-table.grid td.rn,table.grid th.rn{width:38px;text-align:center;color:#a89a86;font-size:12px;background:#faf7f2;padding:0}
+table.grid td.rn,table.grid th.rn{width:38px;text-align:center;color:#998b76;font-size:12px;background:#faf7f2;padding:0}
 table.grid td.bad{background:#fdecea!important}
 table.grid td.bad input{color:#b3261e;font-weight:600}
 table.grid td.need{background:#fff4d6!important}
 table.grid tr.blank td.rn::before{content:"＋";color:#c9b99f}
 td.ops{width:66px;text-align:center;white-space:nowrap}
-td.ops button{border:0;background:transparent;min-height:0;padding:4px 6px;font-size:14px;color:#9a8b77;border-radius:6px}
+td.ops button{border:0;background:transparent;min-height:0;padding:4px 6px;font-size:14px;color:#8c7d69;border-radius:6px}
 td.ops button:hover{background:#f3ece1;color:var(--brown-d)}
 td.ops button.del:hover{color:var(--red);background:#fbeceb}
 tr.blank td.ops button{visibility:hidden}
@@ -87,12 +91,12 @@ kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;
 
 /* 木目の向き（3択） */
 .seg{display:inline-flex;background:#f1ebe0;border-radius:9px;padding:2px;gap:2px;margin:0 6px}
-.seg button{border:0;background:transparent;min-height:0;padding:6px 8px;border-radius:7px;line-height:1.1;color:#9a8b77;
+.seg button{border:0;background:transparent;min-height:0;padding:6px 8px;border-radius:7px;line-height:1.1;color:#8c7d69;
   font-size:12px;font-weight:600;white-space:nowrap}
 .seg button:hover:not(.on){color:#5d5144;background:rgba(255,255,255,.6)}
 .seg button.on{background:#fff;color:var(--brown-d);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 0 0 1.5px var(--brown)}
 .seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-th .sub{font-weight:400;color:#a1927d;margin-left:4px}
+th .sub{font-weight:400;color:#93846e;margin-left:4px}
 
 .kerf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .kerf input{width:70px;font:inherit;padding:6px 8px;border:1px solid #d6cab6;border-radius:8px;min-height:38px;text-align:right}
@@ -127,7 +131,10 @@ footer .privacy{margin:0 auto 6px;max-width:760px}
 footer .privacy b{color:#5d5144}
 .linkbtn{display:inline-block;border:0;background:none;min-height:0;padding:2px 6px;font:inherit;font-size:12px;color:var(--brown);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .linkbtn:hover{background:none;color:var(--brown-d)}
-.infodlg{max-width:620px;max-height:calc(100% - 32px)}
+.infodlg{max-width:620px;max-height:calc(100% - 32px);padding:0;overflow:hidden}
+.infodlg[open]{display:flex;flex-direction:column}
+.infodlg form{display:flex;flex-direction:column;flex:1;min-height:0}
+.infodlg .dlg-body{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 6px}
 .infodlg dl{margin:8px 0 0;font-size:14px}
 .infodlg dt{font-weight:700;color:var(--brown-d);margin-top:12px;padding-left:9px;border-left:3px solid var(--accent);line-height:1.3}
 .infodlg dd{margin:4px 0 0 12px;color:#4a4036}
@@ -150,12 +157,11 @@ footer .privacy b{color:#5d5144}
 .appsec ul.steps{list-style:none;padding-left:0}
 .appsec ul.steps li{padding:5px 9px;border-radius:8px}
 .appsec ul.steps li.mine{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent)}
-.appsec .steps li.mine::after{content:"← お使いのブラウザ";font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
 .appsec .sub{font-size:12.5px;color:var(--muted)}
 .appsec .installbtn{margin:4px 0 2px}
 .tipbox{background:#fff;border:1px solid #e6dccb;border-radius:8px;padding:8px 10px;color:#5d5144}
-.infodlg .dlg-btns{position:sticky;bottom:-18px;background:#fff;padding:10px 0 0;margin-top:14px;border-top:1px solid var(--line)}
-footer .credit{margin-top:6px;font-size:11px;letter-spacing:.08em;color:#a3957f}
+.infodlg .dlg-btns{flex:none;margin:0;padding:12px 18px;background:#fff;border-top:1px solid var(--line)}
+footer .credit{margin-top:6px;font-size:11px;letter-spacing:.08em;color:#94866f}
 footer .credit b{color:var(--brown-d);letter-spacing:.14em}
 .hidden{display:none!important}
 
@@ -322,7 +328,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.03</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.04</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -414,7 +420,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.03 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.04 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -433,68 +439,71 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <!-- 「データについて」の説明 -->
 <dialog id="dataDlg" class="infodlg" aria-labelledby="dataTitle">
   <form method="dialog">
-    <h3 id="dataTitle">🔒 データについて</h3>
-    <dl>
-      <dt>次に開いたとき、前回の続きから始められるのは？</dt>
-      <dd>KIDORUが、入力した<b>作品名・刃幅・合板と部材のリスト</b>を、端末の中にメモのように覚えておくからです。覚えているのはこの文字だけで、写真や書類など端末のほかのファイルには一切触れません。</dd>
-      <dt>どのくらいの量？</dt>
-      <dd><b>ほんの数KB</b>（スマホの写真1枚の、およそ千分の一）です。入力のたびに同じメモを書き直すので、使い続けても増えていくことはありません。</dd>
-      <dt>インターネットに送られるの？</dt>
-      <dd><b>いいえ。</b>覚えておくのも、計算や図の作成も、すべてお使いの端末の中だけで行っています。</dd>
-      <dt>「💾 ファイルに保存」との違いは？</dt>
-      <dd><ul class="cmp">
-        <li><b>メモ</b>は、<b>作業台に置きっぱなしの描きかけ</b>のようなものです。「前回の続き」のための一時的な控えで、いつも最新の1つだけが自動で残ります。この端末の中だけにあり、持ち運びはできません。</li>
-        <li><b>ファイル保存</b>は、<b>名前を付けて棚にしまった図面</b>です。作品ごとに名前を付けて手元にしまっておく正式な保存で、いくつでも残せ、別の端末へも持ち運べます。</li>
-      </ul>
-      大切な作品や、別の端末で使いたい作品は、「💾 ファイルに保存」しておきましょう。別の端末では「📂 ファイルを読み込む」で開けます。</dd>
-    </dl>
-
-    <section id="appSec" class="appsec">
-      <h4>📲 アプリとして使う</h4>
-      <p class="devnote" id="devNote"></p>
-      <div class="seg devtabs" role="tablist" aria-label="端末の種類">
-        <button type="button" role="tab" data-dev="pc">パソコン</button>
-        <button type="button" role="tab" data-dev="ios">iPhone・iPad</button>
-        <button type="button" role="tab" data-dev="android">Androidスマホ</button>
-      </div>
-      <div class="devpanel" data-dev="pc" role="tabpanel">
-        <p>KIDORUをパソコンにアプリとして追加すると、<b>デスクトップやタスクバー・Dockから1クリックで起動</b>でき、ブラウザのタブに埋もれない<b>専用の画面</b>で開きます。エクセルと並べての作業もしやすくなり、<b>ネットにつながっていなくても</b>開けます。</p>
-        <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
-        <ul class="steps">
-          <li data-br="chromium"><b>Chrome・Edge</b>：アドレス欄の右端にある「インストール」のマーク（画面に矢印の形）をクリックし、「インストール」を押します。マークが見当たらないときは、右上のメニュー（︙ や …）の中の「アプリとしてインストール」に近い項目を選びます。</li>
-          <li data-br="safari"><b>Mac の Safari</b>：画面上部の「ファイル」メニューから「Dockに追加」を選びます。</li>
-          <li data-br="firefox"><b>Firefox</b>：アプリとしての追加には対応していません。ブックマークに登録して使うか、Chrome・Edge でお試しください。</li>
+    <!-- スクロールするのは説明の部分だけ。下のボタンは小窓の下端に固定 -->
+    <div class="dlg-body">
+      <h3 id="dataTitle">🔒 データについて</h3>
+      <dl>
+        <dt>次に開いたとき、前回の続きから始められるのは？</dt>
+        <dd>入力した作品名・刃幅・合板と部材のリストを、端末の中にメモとして覚えておくからです。覚えているのは文字だけです。</dd>
+        <dt>どのくらいの量？</dt>
+        <dd>ほんの数KB（スマホの写真1枚の、およそ千分の一）です。同じメモを書き直すので、使い続けても増えません。</dd>
+        <dt>インターネットに送られるの？</dt>
+        <dd><b>いいえ。</b>計算や図の作成も含めて、すべて端末の中だけで行っています。</dd>
+        <dt>「💾 ファイルに保存」との違いは？</dt>
+        <dd><ul class="cmp">
+          <li><b>メモ</b>は、<b>作業台に置きっぱなしの描きかけ</b>です。最新の1つだけが自動で残り、ほかの端末には持ち出せません。</li>
+          <li><b>ファイル保存</b>は、<b>名前を付けて棚にしまった図面</b>です。作品ごとにいくつでも残せて、別の端末へも持ち運べます。</li>
         </ul>
-        <p class="tipbox">💡 追加したあとは、デスクトップやタスクバー・Dockの<b>KIDORUアイコンから開く</b>のがおすすめです。いつでも前回の続きから始められます。</p>
-      </div>
-      <div class="devpanel" data-dev="ios" role="tabpanel">
-        <p>入力や印刷はパソコンがおすすめですが、iPhone・iPadでも、作った木取り図の確認や、お店でカット依頼書を見せるときなどに便利に使えます。使うときは、<b>ホーム画面に追加して、アイコンから開く</b>のが基本です。アプリのように画面いっぱいで開き、<b>電波が届かない場所でも</b>使えます。</p>
-        <ol class="steps">
-          <li><b>Safari</b> でこのページを開きます。</li>
-          <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印が出たマーク）を押します。見当たらないときは、「…」のボタンを押すと出てきます。</li>
-          <li>「<b>ホーム画面に追加</b>」を選び、右上の「追加」を押します。</li>
-          <li>次からは、<b>ホーム画面のKIDORUアイコンから</b>開きます。</li>
-        </ol>
-        <p class="tipbox">💡 ホーム画面のアイコンから開けば、いつでも前回の続きから始められます。</p>
-      </div>
-      <div class="devpanel" data-dev="android" role="tabpanel">
-        <p>入力や印刷はパソコンがおすすめですが、Androidスマホでも、作った木取り図の確認や、お店でカット依頼書を見せるときなどに便利に使えます。使うときは、<b>ホーム画面に追加して、アイコンから開く</b>のが基本です。アプリのように画面いっぱいで開き、<b>電波が届かない場所でも</b>使えます。</p>
-        <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
-        <ol class="steps">
-          <li><b>Chrome</b> でこのページを開きます。</li>
-          <li>右上のメニュー（︙）を押します。</li>
-          <li>「<b>アプリをインストール</b>」または「<b>ホーム画面に追加</b>」を選び、「インストール」（または「追加」）を押します。</li>
-          <li>次からは、<b>ホーム画面のKIDORUアイコンから</b>開きます。</li>
-        </ol>
-        <p class="tipbox">💡 ホーム画面のアイコンから開けば、いつでも前回の続きから始められます。</p>
-      </div>
-      <p class="sub">アプリとして追加すると、電波がない場所でも開けるように、KIDORU本体（数百KB）を端末に控えておきます。新しい版が出ると自動で入れ替わり、アプリを削除すると一緒に消えます。</p>
-    </section>
+        大切な作品は「💾 ファイルに保存」しておきましょう。別の端末では「📂 ファイルを読み込む」で開けます。</dd>
+      </dl>
 
-    <dl>
-      <dt>覚えた内容を消したいときは？</dt>
-      <dd>作業台の上を片づけるように、下の「<b>覚えた内容を消す</b>」ボタンでメモを消せます（棚にしまった「💾 ファイルに保存」のファイルは消えません）。ブラウザの「履歴やサイトデータの消去」をしたときや、アプリを削除したときにも消えます。</dd>
-    </dl>
+      <section id="appSec" class="appsec">
+        <h4>📲 アプリとして使う</h4>
+        <p class="devnote" id="devNote"></p>
+        <div class="seg devtabs" role="tablist" aria-label="端末の種類">
+          <button type="button" role="tab" data-dev="pc">パソコン</button>
+          <button type="button" role="tab" data-dev="ios">iPhone・iPad</button>
+          <button type="button" role="tab" data-dev="android">Androidスマホ</button>
+        </div>
+        <div class="devpanel" data-dev="pc" role="tabpanel">
+          <p>アプリとして追加すると、デスクトップやタスクバー・Dockから1クリックで、専用の画面で開けます。エクセルと並べて作業しやすく、ネットにつながっていなくても開けます。</p>
+          <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+          <ul class="steps">
+            <li data-br="chromium"><b>Chrome・Edge</b>：アドレス欄の右端の「インストール」のマーク（画面に矢印の形）をクリックし、「インストール」を押します。マークが無いときは、右上のメニュー（︙ や …）から「アプリとしてインストール」に近い項目を選びます。</li>
+            <li data-br="safari"><b>Mac の Safari</b>：「ファイル」メニューから「Dockに追加」を選びます。</li>
+            <li data-br="firefox"><b>Firefox</b>：アプリとしての追加はできません。ブックマークして使うか、Chrome・Edge でお試しください。</li>
+          </ul>
+          <p class="tipbox">💡 追加したあとは、KIDORUのアイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <div class="devpanel" data-dev="ios" role="tabpanel">
+          <p>入力や印刷はパソコンがおすすめです。iPhone・iPadは、木取り図の確認や、お店でカット依頼書を見せるときに便利です。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <ol class="steps">
+            <li>Safari でこのページを開きます。</li>
+            <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印のマーク）を押します。見当たらないときは、「…」のボタンを押すと出てきます。</li>
+            <li>「<b>ホーム画面に追加</b>」を選び、右上の「追加」を押します。</li>
+            <li>次からは、ホーム画面のKIDORUアイコンから開きます。</li>
+          </ol>
+          <p class="tipbox">💡 アイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <div class="devpanel" data-dev="android" role="tabpanel">
+          <p>入力や印刷はパソコンがおすすめです。Androidスマホは、木取り図の確認や、お店でカット依頼書を見せるときに便利です。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+          <ol class="steps">
+            <li>Chrome でこのページを開きます。</li>
+            <li>右上のメニュー（︙）を押します。</li>
+            <li>「<b>アプリをインストール</b>」または「<b>ホーム画面に追加</b>」を選び、「インストール」（または「追加」）を押します。</li>
+            <li>次からは、ホーム画面のKIDORUアイコンから開きます。</li>
+          </ol>
+          <p class="tipbox">💡 アイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <p class="sub">電波がない場所でも開けるよう、KIDORU本体（数百KB）を端末に控えています。新しい版が出ると自動で入れ替わり、アプリを削除すると消えます。</p>
+      </section>
+
+      <dl>
+        <dt>覚えた内容を消したいときは？</dt>
+        <dd>作業台を片づけるように、下の「覚えた内容を消す」でメモを消せます。棚にしまった「💾 ファイルに保存」のファイルは消えません。ブラウザのサイトデータを消したときや、アプリを削除したときにも消えます。</dd>
+      </dl>
+    </div>
     <div class="dlg-btns">
       <button type="button" class="danger" id="btnWipe">覚えた内容を消す</button>
       <span style="flex:1"></span>
@@ -1238,7 +1247,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.03',
+    app: 'KIDORU Ver.1.04',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1337,6 +1346,9 @@ function pieceDims(x, y, w, h, name, fill, base, minFs){
 
 let svgSeq = 0;
 const DIM = '#1d3f8f';   // 寸法の色（紺）
+// 木取り図・画像の文字（Windowsでは中くらいの太さの游ゴシックを使う。画像に描くときは本体と同じ指定）
+const PNG_FONT = '"Hiragino Sans","YuGothicM","Yu Gothic","Meiryo",sans-serif';
+const SVG_FONT = PNG_FONT.replace(/"/g, "'");
 function sheetSvg(sh, colors){
   const {st, placed, cuts} = sh;
   const L = st.L, S = st.S, pad = L * 0.065;
@@ -1344,7 +1356,7 @@ function sheetSvg(sh, colors){
   const sw = Math.max(L / 900, 1), fs0 = L / 42;
   const base = L / 52, minFs = L / 125;      // 部材の寸法の文字：ふつうの大きさ／これより小さいと読みにくい
   const pid = 'h' + (svgSeq++);
-  let g = `<svg class="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="'Hiragino Sans','Yu Gothic','Meiryo',sans-serif">
+  let g = `<svg class="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="${SVG_FONT}">
 <defs><pattern id="${pid}" width="${L / 60}" height="${L / 60}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${L / 60}" height="${L / 60}" fill="#f6f1e7"/><line x1="0" y1="0" x2="0" y2="${L / 60}" stroke="#d9cdb6" stroke-width="${sw}"/></pattern></defs>
 <rect width="${W}" height="${H}" fill="#fff"/>
 <rect x="${ox}" y="${oy}" width="${L}" height="${S}" fill="url(#${pid})" stroke="#333" stroke-width="${sw * 1.5}"/>`;
@@ -1389,8 +1401,8 @@ const PRINT_BAR = `<div class="actions no-print"><button type="button" class="pr
 const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.03 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.03 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.04 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.04 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
@@ -1539,9 +1551,9 @@ function pngBlob(key, caption){
       cv.width = w; cv.height = h + top;
       const cx = cv.getContext('2d');
       cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-      cx.fillStyle = '#2b2620'; cx.font = 'bold 40px "Hiragino Sans","Yu Gothic","Meiryo",sans-serif';
+      cx.fillStyle = '#2b2620'; cx.font = `bold 40px ${PNG_FONT}`;
       cx.fillText(caption, 48, 62);
-      cx.fillStyle = '#a3957f'; cx.font = '24px "Hiragino Sans","Yu Gothic","Meiryo",sans-serif'; cx.textAlign = 'right';
+      cx.fillStyle = '#94866f'; cx.font = `24px ${PNG_FONT}`; cx.textAlign = 'right';
       cx.fillText(CREDIT, w - 48, 60); cx.textAlign = 'left';
       cx.drawImage(img, 0, top, w, h);
       URL.revokeObjectURL(url);
@@ -1602,15 +1614,15 @@ function setupDevGuide(){
   tab.insertAdjacentHTML('beforeend', '<span class="mine">お使いの端末</span>');
   if (DEVICE === 'pc' && BROWSER){ const li = document.querySelector(`.devpanel[data-dev="pc"] [data-br="${BROWSER}"]`); if (li) li.classList.add('mine'); }
   const note = $('#devNote');
-  if (isInstalled()){ note.textContent = '✅ いまは、アプリとして追加したKIDORUで開いています。'; note.classList.add('ok'); }
-  else note.textContent = `お使いの端末（${DEV_NAME[DEVICE]}）に合わせた案内を表示しています。ほかの端末のやり方は、下のボタンで切り替えられます。`;
+  if (isInstalled()){ note.textContent = '✅ アプリとして追加したKIDORUで開いています。'; note.classList.add('ok'); }
+  else note.textContent = `お使いの端末（${DEV_NAME[DEVICE]}）の案内です。ほかの端末は、下のボタンで切り替えられます。`;
   showDev(DEVICE);
 }
 function openDataDlg(toApp){
   const dlg = $('#dataDlg');
   dlg.showModal();
-  if (toApp) $('#appSec').scrollIntoView({block: 'start'});
-  else dlg.scrollTop = 0;
+  const body = dlg.querySelector('.dlg-body');
+  body.scrollTop = toApp ? $('#appSec').offsetTop - 12 : 0;
 }
 // Chrome・Edge・Androidでは、ボタン1つでインストールできる（ブラウザが対応しているときだけボタンを出す）
 let installEvt = null;
