@@ -51,14 +51,14 @@ button.danger{color:var(--red);border-color:#e3bcb6}
 /* ---- 表（エクセル風） ---- */
 .grid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
 table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
-table.grid.parts{min-width:916px}
+table.grid.parts{min-width:892px}
 table.grid.sheets{min-width:300px}
 table.grid.parts th:nth-child(2){min-width:150px}
 table.grid.parts th:nth-child(3){width:64px}
 table.grid.parts th:nth-child(4),table.grid.parts th:nth-child(5){width:80px}
 table.grid.parts th:nth-child(6){width:56px}
 th.dircol{width:316px}
-th.grpcol{width:76px;text-align:center}
+table.grid th.grpcol{width:52px;text-align:center;white-space:normal;line-height:1.25;padding:4px 2px}   /* 中身は記号1つなので、見出しを2行にして狭く */
 th.opcol{width:40px}
 table.grid.parts th.opcol{width:60px}
 table.grid th{position:sticky;top:0;z-index:1;background:#f8f4ed;color:#6f6252;font-size:12px;font-weight:600;text-align:left;
@@ -90,9 +90,9 @@ kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;
 
 /* 同じ合板（－・●▲■◆★ から選ぶ） */
 td.grpcell select{display:block;width:100%;height:40px;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--brown-d);
-  text-align:center;text-align-last:center;cursor:pointer;outline:none;padding:0 14px 0 4px;-webkit-appearance:none;appearance:none;
+  text-align:center;text-align-last:center;cursor:pointer;outline:none;padding:0 13px 0 3px;-webkit-appearance:none;appearance:none;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23a8987f'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 7px center}
+  background-repeat:no-repeat;background-position:right 5px center}
 td.grpcell.none select{color:#b3a68f;font-weight:400}
 td.grpcell select option{color:var(--text);font-weight:700}
 
@@ -339,7 +339,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.09</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.10</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -401,7 +401,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
     </div>
     <div class="grid-wrap parts-wrap">
       <table class="grid parts">
-        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="grpcol" title="同じ記号の部材は、同じ1枚の合板から切り出します（色や木目をそろえたい部材に）">同じ合板</th><th class="opcol"></th></tr></thead>
+        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="grpcol" title="同じ記号の部材は、同じ1枚の合板から切り出します（色や木目をそろえたい部材に）">同じ<br>合板</th><th class="opcol"></th></tr></thead>
         <tbody id="partRows"></tbody>
       </table>
     </div>
@@ -431,7 +431,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.09 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.10 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -720,9 +720,43 @@ function sheetPlan(sh, kerf){
   }
   return sh.plan;
 }
-// 合計のカット回数（比べる必要が出たときだけ数える）
+// 並べ直し：どの部材をどの合板に載せるかが決まったあと、その合板に載る部材だけで並べ方を探し直す。
+// 置きながら決めた並べ方には、端材をはさんで部材が離れているなど、寄せればカットが減る形が残ることがあるため。
+// 回数がより少ない並べ方が見つかったときだけ置き換える（同じ回数なら、今の並べ方のまま）。
+// 部材の組み合わせが同じ合板は何度も出てくるので、探した結果は組み合わせごとに覚えておく。
+// 部材がとても多いときに計算が長引かないよう、探す手間には上限を設ける（上限を超えたら、今の並べ方のまま）
+const REPACK_LIMIT = 400000, REPACK_MANY = 40;
+let repackCache = new Map(), repackWork = 0;
+function repackSheet(sh, kerf){
+  const items = sh.placed.map(p => p.it);
+  const key = sh.st.id + ':' + items.map(it => it.pid + (it.g || '')).sort().join(',');
+  if (repackCache.has(key)) return repackCache.get(key);
+  const orders = makeOrders(items).slice(0, items.length > REPACK_MANY ? 6 : undefined);   // 部材がとても多い合板は、決まった並べ順だけ試す
+  const cost = orders.length * SPLITS.length * FITS.length * items.length;
+  if (repackWork + cost > REPACK_LIMIT) return null;      // 手間の上限を超えるときは探さない（覚えずにおく）
+  repackWork += cost;
+  let best = null;
+  for (const ord of orders) for (const split of SPLITS) for (const fit of FITS){
+    const r = packSheet(sh.st, ord, kerf, split, fit);
+    if (r.rem.length) continue;
+    const plan = sheetPlan({st: sh.st, placed: r.placed, packCuts: r.cuts}, kerf);
+    if (!best || plan.n < best.plan.n) best = {placed: r.placed, plan};
+  }
+  repackCache.set(key, best);
+  return best;
+}
+// 合板1枚の、いちばん少ない回数の並べ方（並べ直した方が少なければ、そちら）
+function sheetBest(sh, kerf){
+  if (!sh.best){
+    const own = {placed: sh.placed, plan: sheetPlan(sh, kerf)};
+    const alt = repackSheet(sh, kerf);
+    sh.best = alt && alt.plan.n < own.plan.n ? alt : own;
+  }
+  return sh.best;
+}
+// 合計のカット回数（比べる必要が出たときだけ数える。並べ直したあとの回数で比べる）
 function totalCuts(r, kerf){
-  if (r.cuts === undefined) r.cuts = r.sheets.reduce((t, sh) => t + sheetPlan(sh, kerf).n, 0);
+  if (r.cuts === undefined) r.cuts = r.sheets.reduce((t, sh) => t + sheetBest(sh, kerf).plan.n, 0);
   return r.cuts;
 }
 
@@ -802,7 +836,7 @@ function solveGroup(types, items, kerf){
   const strategies = [];
   for (const st of types) if (items.every(it => fitsSheet(it, st))) strategies.push({m: 'single', st});
   strategies.push({m: 'area'}, {m: 'util'});
-  planCache = new Map();
+  planCache = new Map(); repackCache = new Map(); repackWork = 0;
   let best = null;
   for (const ord of makeOrders(items))
     for (const split of SPLITS)
@@ -812,9 +846,12 @@ function solveGroup(types, items, kerf){
           if (r && (!best || better(r, best, kerf))) best = r;
         }
   if (!best) return null;
-  totalCuts(best, kerf);
-  best.sheets = best.sheets.map(sh => ({st: sh.st, placed: sh.placed, cuts: sheetPlan(sh, kerf).cuts}));
-  planCache = new Map();   // 覚えた切り方は、この厚みの計算が終わったら捨てる
+  // 選んだ配置の合板は、比べる途中で手間の上限に当たっていても、必ず並べ直しを試す
+  repackWork = 0;
+  for (const sh of best.sheets) if (sh.best && sh.best.placed === sh.placed) delete sh.best;
+  best.sheets = best.sheets.map(sh => { const b = sheetBest(sh, kerf); return {st: sh.st, placed: b.placed, cuts: b.plan.cuts}; });
+  best.cuts = best.sheets.reduce((t, sh) => t + sh.cuts.length, 0);
+  planCache = new Map(); repackCache = new Map();   // 覚えた切り方・並べ直しは、この厚みの計算が終わったら捨てる
   return best;
 }
 
@@ -1448,7 +1485,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.09',
+    app: 'KIDORU Ver.1.10',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1612,8 +1649,8 @@ const usesGroups = res => res.groups.some(g => g.sheets.some(sh => sh.placed.som
 const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.09 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.09 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.10 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.10 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
