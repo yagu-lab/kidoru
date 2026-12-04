@@ -325,7 +325,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.07</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.08</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -412,11 +412,11 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <div id="results"></div>
 </main>
 <footer>
-  <p class="privacy"><span class="sent">入力した内容は<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも続きから始められます（インターネットには送られません）。</span><span class="sent">別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</span></p>
+  <p class="privacy"><span class="sent">入力した内容はインターネットに送らず、<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも続きから始められます。</span><span class="sent">別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</span></p>
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.07 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.08 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -443,8 +443,10 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
         <dd>入力した作品名・刃幅・合板と部材のリストを、端末の中にメモとして覚えておくからです。覚えているのは文字だけです。</dd>
         <dt>どのくらいの量？</dt>
         <dd>ほんの数KB（スマホの写真1枚の、およそ千分の一）です。同じメモを書き直すので、使い続けても増えません。</dd>
-        <dt>インターネットに送られるの？</dt>
-        <dd><b>いいえ。</b>計算や図の作成も含めて、すべて端末の中だけで行っています。</dd>
+        <dt>入力した内容は、インターネットに送られるの？</dt>
+        <dd><b>いいえ、送りません。</b>計算や図の作成も含めて、すべて端末の中だけで行っています。</dd>
+        <dt>何か送っているものはある？</dt>
+        <dd>KIDORUが使われた回数を数えるために、開いた日時や端末の種類などの情報だけを送っています。だれの端末かは分かりません。</dd>
         <dt>「💾 ファイルに保存」との違いは？</dt>
         <dd><ul class="cmp">
           <li><b>メモ</b>は、<b>作業台に置きっぱなしの描きかけ</b>です。最新の1つだけが自動で残り、ほかの端末には持ち出せません。</li>
@@ -1348,7 +1350,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.07',
+    app: 'KIDORU Ver.1.08',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1507,8 +1509,8 @@ const PRINT_BAR = `<div class="actions no-print"><button type="button" class="pr
 const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.07 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.07 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.08 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.08 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
@@ -1760,6 +1762,86 @@ function wipeStored(){
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* 使えない環境ではふつうのページとして動く */ }));
   }
+})();
+</script>
+<!-- PWA 利用状況の計測コード（pwa-stats-viewer.html で生成） -->
+<script>
+(function () {
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwC8qFNVXpfQzGnwSyqs3yW9l7vbIZWEKcmnMcwYNLqTm2iw91gc2cvnvgjsaN2RgR7bg/exec';
+  var TOKEN = '4l2n49670q0j480f385l';
+  var APP = 'kidoru';
+  var KQ = 'pwaStats.queue', KD = 'pwaStats.id', KOFF = 'pwaStats.off';
+  var ls;
+  try { ls = window.localStorage; ls.setItem('pwaStats.test', '1'); ls.removeItem('pwaStats.test'); } catch (e) { return; }
+
+  function load() { try { var q = JSON.parse(ls.getItem(KQ) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+  function save(q) { try { ls.setItem(KQ, JSON.stringify(q.slice(-300))); } catch (e) {} }
+  function rid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  function osName() {
+    var ua = navigator.userAgent || '';
+    if (navigator.webdriver || /bot|crawl|spider|headless|lighthouse|preview/i.test(ua)) return 'bot';
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/Android/.test(ua)) return 'Android';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Macintosh/.test(ua)) return 'Mac';
+    if (/CrOS/.test(ua)) return 'ChromeOS';
+    if (/Linux|X11/.test(ua)) return 'Linux';
+    return 'other';
+  }
+
+  // 端末ごとの番号札（このブラウザの中にだけ保存。名前などは入らない）
+  var did = ls.getItem(KD);
+  if (!did) { did = rid(); ls.setItem(KD, did); }
+  var os = osName();
+  var home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ref = '', inner = false;
+  try {
+    if (document.referrer) {
+      var u = new URL(document.referrer);
+      ref = u.origin + u.pathname;
+      var base = location.pathname.replace(/[^\/]*$/, '');
+      inner = u.origin === location.origin && u.pathname.indexOf(base) === 0;
+    }
+  } catch (e) {}
+
+  function add(kind) {
+    var q = load();
+    q.push({ e: rid(), t: Date.now(), a: APP, v: kind, d: did, o: os, s: home ? 1 : 0, n: navigator.onLine ? 1 : 0, i: inner ? 1 : 0,
+      r: ref, p: location.origin + location.pathname, u: os === 'other' ? (navigator.userAgent || '').slice(0, 300) : '' });
+    save(q);
+  }
+
+  // ?stats=me で、この端末を数えないようにする（?stats=on で元に戻す）
+  var cmd = '';
+  try { cmd = new URLSearchParams(location.search).get('stats') || ''; } catch (e) {}
+  if (cmd === 'me') { ls.setItem(KOFF, '1'); add('me'); setTimeout(function () { alert('この端末は、利用状況に数えないようにしました。'); }, 300); }
+  else if (cmd === 'on') { ls.removeItem(KOFF); add('notme'); setTimeout(function () { alert('この端末を、また利用状況に数えるようにしました。'); }, 300); }
+  else if (!ls.getItem(KOFF)) add('open');
+
+  // ためておいた記録を送る（電波がないときは、次に開いたときに送る）
+  var busy = false;
+  function flush() {
+    if (busy || navigator.onLine === false) return;
+    var batch = load().slice(0, 50);
+    if (!batch.length) return;
+    busy = true;
+    fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: TOKEN, ev: batch }) })
+      .then(function () {
+        var sent = {};
+        batch.forEach(function (x) { sent[x.e] = 1; });
+        save(load().filter(function (x) { return !sent[x.e]; }));
+        busy = false;
+        if (load().length) flush();
+      })
+      .catch(function () { busy = false; });
+  }
+  flush();
+  window.addEventListener('online', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') flush(); });
 })();
 </script>
 </body>
