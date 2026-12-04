@@ -330,6 +330,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   .pp-item .ck{width:3.2mm;height:3.2mm;border:.6pt solid #333;flex:none}
   .pp-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .pp-item .sz{color:#1d3f8f;font-weight:700;white-space:nowrap}
+  .pp-bad{margin-top:2mm;font-size:9pt;border:.6pt solid #b7791f;background:#fff6dd;color:#6b5311;padding:1.5mm 2.5mm}
   .pp-stale{display:none;border:1pt solid #b7791f;background:#fff6dd;color:#6b5311;padding:2mm 3mm;margin-bottom:2mm;font-weight:700}
   #results.is-stale .pp-stale{display:block}
 }
@@ -339,7 +340,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.10</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.11</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -418,7 +419,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
       <strong>刃幅（チップソー）</strong>
       <input id="kerf" type="text" inputmode="decimal" value="3"> mm
       <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
-        <div class="helpbody"><p>パネルソーや丸鋸で1回切るごとに、刃の厚みの分だけ材料が削れて無くなります。お使いの刃に合わせて変更してください。</p></div>
+        <div class="helpbody"><p>パネルソーや丸鋸で1回切るごとに、刃の厚みの分だけ材料が削れて無くなります。お使いの刃に合わせて変更してください。</p><p>切る位置は、切った端から部材の寸法を測って決めます。刃幅の誤差は端材の側に出るので、部材は寸法どおりに仕上がります。</p></div>
       </details>
     </div>
     <button type="button" id="btnCalc" class="primary bigbtn">▶ 木取りを計算する</button>
@@ -431,7 +432,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.10 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.11 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -628,35 +629,51 @@ function packSheet(st, items, kerf, split, fit){
   }
 }
 
-/* ---- カット回数：配置が決まった図を、直線カットで切り分けるいちばん少ない回数 ----
+/* ---- 切る順番とカット回数：配置が決まった図を、直線カットで切り分ける ----
    板（はじめは合板1枚）を、部材をまたがない縦・横の直線カットで2つに分け、分けた板をまた分けていく。
-   すべての分け方を試し、いちばん少ない回数を数える。同じ板を何度も調べないよう、板の位置ごとに結果を覚えておく。
+   【寸法の決まり】切る位置は、いま手元にある板の本当の端（合板の端か、前に切った端）から測る。
+     1回のカットで寸法が決まるのは、測った側の板だけ。反対側の板は「残り」で、実際の刃幅の差（誤差）がそこにたまる。
+     部材の寸法は、測って決まるか、合板のもとの寸法でなければならない。部材の寸法が「残り」で決まってしまう切り方
+     （例：部材＋刃幅＋部材… の足し算の位置で先に切り、最後の部材が残りになる）は「決まりに合わない切り方」として数える。
+     誤差は、端材の側に逃がす。
+   【選び方】決まりに合わない部材の数がいちばん少ない切り方の中で、カット回数がいちばん少ないものを選ぶ
+     （回数より、正しい寸法で切れることを優先。合わない部材1つ＝カット PLAN_BAD 回分として比べる）。
+     ふつうは0にできる。端材のまったく無い列（部材だけで合板の幅がぴったり埋まる列）などでは、0にできないことがある。
    ・部材がちょうど1つで寸法も同じ板、部材のない板（端材）は、それ以上切らない（0回）
-   ・合板の外周に接している辺は切らない（板の外側は数えない）
    ・刃幅は、部材の右側・下側（または次の部材の手前）に取る。置くときの計算と同じ
    部材と部材のすき間のどこで切っても分かれ方は同じなので、試すのはすき間の両端だけでよい。
+   すべての分け方と、どちらの端から測るかを試す。同じ板を何度も調べないよう、板ごとに結果を覚えておく。
    部材がk個の板は、少なくとも k-1 回切る必要がある。これより良くならない分け方は調べない */
 const PLAN_LIMIT = 2000000;         // 調べる手間の上限（部材がとても多い図でも計算が止まらないように）
-const PLAN_ZERO = {n: 0};
+const PLAN_BAD = 1000;              // 決まりに合わない部材1つの重さ（カット回数よりずっと重く）
+const PLAN_ZERO = {n: 0, cost: 0, bad: []};
 const PLAN_GIVE_UP = {};
 const key6 = v => Math.round(v * 1000);
 const leastCuts = k => k > 1 ? k - 1 : k;     // 部材がk個の板の、少なくとも必要な回数（部材1つの板は、ぴったりでなければ1回）
 function planCuts(st, placed, kerf, fallback){
   const memo = new Map();
   let work = 0;
-  function solve(x0, y0, x1, y1, ps){
+  // 板の横幅（縦幅）いっぱいに広がる部材があるか。無ければ、その向きの寸法が測ったものかどうかは関係ない
+  // （その向きで部材を切り離すときに、新しく測り直すため）
+  const spanW = (ps, x0, x1) => ps.some(p => p.x <= x0 + EPS && p.x + p.w >= x1 - EPS);
+  const spanH = (ps, y0, y1) => ps.some(p => p.y <= y0 + EPS && p.y + p.h >= y1 - EPS);
+  // wE・hE：この板の横幅・縦幅が、測って決まった寸法か（false なら「残り」で、誤差を含む）
+  function solve(x0, y0, x1, y1, ps, wE, hE){
     const k = ps.length;
     if (!k) return PLAN_ZERO;
+    wE = wE || !spanW(ps, x0, x1);         // 関係ないときは「測った」とみなして、同じ板を二重に調べないようにする
+    hE = hE || !spanH(ps, y0, y1);
     if (k === 1){
       const p = ps[0];
-      if (p.x <= x0 + EPS && p.y <= y0 + EPS && p.x + p.w >= x1 - EPS && p.y + p.h >= y1 - EPS) return PLAN_ZERO;
+      if (p.x <= x0 + EPS && p.y <= y0 + EPS && p.x + p.w >= x1 - EPS && p.y + p.h >= y1 - EPS)
+        return wE && hE ? PLAN_ZERO : {n: 0, cost: PLAN_BAD, bad: [p]};   // 部材の寸法が「残り」で決まってしまった
     }
-    const key = key6(x0) + ',' + key6(y0) + ',' + key6(x1) + ',' + key6(y1);
+    const key = key6(x0) + ',' + key6(y0) + ',' + key6(x1) + ',' + key6(y1) + (wE ? 'W' : '') + (hE ? 'H' : '');
     const hit = memo.get(key);
     if (hit) return hit;
     work += k;
     if (work > PLAN_LIMIT) throw PLAN_GIVE_UP;
-    // 切れる位置の候補 {v:縦の線か, c:刃が通る位置, pos:線を描く位置, i:前の板に入る部材の数, scrap:端材だけを落とすときの面積}
+    // 切れる位置の候補 {v:縦の線か, c:刃が通る位置, pos:線を描く位置, i:手前の板に入る部材の数, scrap:端材だけを落とすときの面積}
     const cand = [];
     const sorted = {};
     for (const v of [true, false]){
@@ -682,23 +699,32 @@ function planCuts(st, placed, kerf, fallback){
     const least = leastCuts(k);
     let best = null;
     for (const cd of cand){
-      if (best && 1 + leastCuts(cd.i) + leastCuts(k - cd.i) >= best.n) continue;
-      const ss = sorted[cd.v], A = ss.slice(0, cd.i), B = ss.slice(cd.i), c = cd.c;
-      const ra = cd.v ? solve(x0, y0, c, y1, A) : solve(x0, y0, x1, c, A);
-      const rb = cd.v ? solve(c + kerf, y0, x1, y1, B) : solve(x0, c + kerf, x1, y1, B);
-      const n = 1 + ra.n + rb.n;
-      if (!best || n < best.n){
-        best = {n, cut: {o: cd.v ? 'v' : 'h', pos: cd.pos, from: cd.v ? y0 : x0, to: cd.v ? y1 : x1}, kids: [ra, rb], area: (x1 - x0) * (y1 - y0)};
-        if (n <= least) break;
+      if (best && 1 + leastCuts(cd.i) + leastCuts(k - cd.i) >= best.cost) continue;
+      const ss = sorted[cd.v], A = ss.slice(0, cd.i), B = ss.slice(cd.i), c = cd.c, v = cd.v;
+      // どちらの端から測るか（測った側の板の寸法が決まる）。片側が端材だけなら、部材のある側を測る。
+      // 測ったかどうかが関係するのが片側だけなら、その側を測る（両側とも関係するときだけ、両方を試す）
+      const needA = v ? spanW(A, x0, c) : spanH(A, y0, c), needB = v ? spanW(B, c + kerf, x1) : spanH(B, c + kerf, y1);
+      const sides = !A.length ? [false] : !B.length ? [true] : needA && needB ? [true, false] : [!needB];
+      for (const nearSide of sides){
+        const ra = v ? solve(x0, y0, c, y1, A, nearSide, hE) : solve(x0, y0, x1, c, A, wE, nearSide);
+        const rb = v ? solve(c + kerf, y0, x1, y1, B, !nearSide, hE) : solve(x0, c + kerf, x1, y1, B, wE, !nearSide);
+        const cost = 1 + ra.cost + rb.cost;
+        if (!best || cost < best.cost){
+          // m：どの端から何mm測って切るか（測った側の板の幅・高さ）
+          const m = {edge: v ? (nearSide ? '左' : '右') : (nearSide ? '上' : '下'), d: nearSide ? c - (v ? x0 : y0) : (v ? x1 : y1) - (c + kerf)};
+          best = {n: 1 + ra.n + rb.n, cost, bad: ra.bad.concat(rb.bad),
+            cut: {o: v ? 'v' : 'h', pos: cd.pos, from: v ? y0 : x0, to: v ? y1 : x1, m}, kids: [ra, rb], area: (x1 - x0) * (y1 - y0)};
+        }
       }
+      if (best && best.cost <= least) break;
     }
-    best = best || {n: Infinity};
+    best = best || {n: Infinity, cost: Infinity, bad: []};
     memo.set(key, best);
     return best;
   }
   let root;
-  try { root = solve(0, 0, st.L, st.S, placed); } catch (e){ if (e !== PLAN_GIVE_UP) throw e; }
-  if (!root || root.n === Infinity) return {n: fallback.length, cuts: fallback};
+  try { root = solve(0, 0, st.L, st.S, placed, true, true); } catch (e){ if (e !== PLAN_GIVE_UP) throw e; }
+  if (!root || root.n === Infinity) return {n: fallback.length, cost: fallback.length, bad: [], cuts: fallback};
   // 切る順番：いま手元にある板のうち、大きい板から先に分ける
   const cuts = [], queue = [root];
   while (queue.length){
@@ -707,7 +733,7 @@ function planCuts(st, placed, kerf, fallback){
     cuts.push(node.cut);
     for (const kid of node.kids) if (kid.n) queue.push(kid);
   }
-  return {n: cuts.length, cuts};
+  return {n: cuts.length, cost: root.cost, bad: root.bad, cuts};
 }
 
 // 同じ配置は何度も出てくるので、切り方は配置ごとに一度だけ調べる
@@ -740,7 +766,7 @@ function repackSheet(sh, kerf){
     const r = packSheet(sh.st, ord, kerf, split, fit);
     if (r.rem.length) continue;
     const plan = sheetPlan({st: sh.st, placed: r.placed, packCuts: r.cuts}, kerf);
-    if (!best || plan.n < best.plan.n) best = {placed: r.placed, plan};
+    if (!best || plan.cost < best.plan.cost) best = {placed: r.placed, plan};
   }
   repackCache.set(key, best);
   return best;
@@ -750,14 +776,14 @@ function sheetBest(sh, kerf){
   if (!sh.best){
     const own = {placed: sh.placed, plan: sheetPlan(sh, kerf)};
     const alt = repackSheet(sh, kerf);
-    sh.best = alt && alt.plan.n < own.plan.n ? alt : own;
+    sh.best = alt && alt.plan.cost < own.plan.cost ? alt : own;
   }
   return sh.best;
 }
-// 合計のカット回数（比べる必要が出たときだけ数える。並べ直したあとの回数で比べる）
+// 切り方の良さの合計（比べる必要が出たときだけ数える。並べ直したあとで、寸法の決まりを守った回数で比べる）
 function totalCuts(r, kerf){
-  if (r.cuts === undefined) r.cuts = r.sheets.reduce((t, sh) => t + sheetBest(sh, kerf).plan.n, 0);
-  return r.cuts;
+  if (r.score === undefined) r.score = r.sheets.reduce((t, sh) => t + sheetBest(sh, kerf).plan.cost, 0);
+  return r.score;
 }
 
 function runStrategy(s, types, items, kerf, split, fit){
@@ -779,7 +805,7 @@ function runStrategy(s, types, items, kerf, split, fit){
         const sa = st.L * st.S;
         const c = {st, placed: r.placed, packCuts: r.cuts, rem: r.rem, sa};
         if (!r.rem.length){
-          if (!fitAll || sa < fitAll.sa - EPS || (Math.abs(sa - fitAll.sa) <= EPS && sheetPlan(c, kerf).n < sheetPlan(fitAll, kerf).n)) fitAll = c;
+          if (!fitAll || sa < fitAll.sa - EPS || (Math.abs(sa - fitAll.sa) <= EPS && sheetPlan(c, kerf).cost < sheetPlan(fitAll, kerf).cost)) fitAll = c;
         } else {
           const pa = r.placed.reduce((t, p) => t + p.w * p.h, 0);
           c.score = s.m === 'util' ? pa / sa : pa;
@@ -849,7 +875,7 @@ function solveGroup(types, items, kerf){
   // 選んだ配置の合板は、比べる途中で手間の上限に当たっていても、必ず並べ直しを試す
   repackWork = 0;
   for (const sh of best.sheets) if (sh.best && sh.best.placed === sh.placed) delete sh.best;
-  best.sheets = best.sheets.map(sh => { const b = sheetBest(sh, kerf); return {st: sh.st, placed: b.placed, cuts: b.plan.cuts}; });
+  best.sheets = best.sheets.map(sh => { const b = sheetBest(sh, kerf); return {st: sh.st, placed: b.placed, cuts: b.plan.cuts, bad: b.plan.bad}; });
   best.cuts = best.sheets.reduce((t, sh) => t + sh.cuts.length, 0);
   planCache = new Map(); repackCache = new Map();   // 覚えた切り方・並べ直しは、この厚みの計算が終わったら捨てる
   return best;
@@ -1485,7 +1511,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.10',
+    app: 'KIDORU Ver.1.11',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1646,11 +1672,13 @@ const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿�
 // 「同じ合板」の組の記号（部材名の前に付ける）と、組を使っているかどうか
 const grpMark = g => g ? `<b class="grp">${g}</b>` : '';
 const usesGroups = res => res.groups.some(g => g.sheets.some(sh => sh.placed.some(p => p.it.g)));
+// 切った端から測れず、「残り」の寸法になる部材（部材だけでぴったり埋まる列など）の案内
+const badNote = sh => sh.bad && sh.bad.length ? `この合板では、${[...new Set(sh.bad.map(p => esc(p.it.name)))].join('・')}の寸法を、切った端から測れないところがあります（部材だけでぴったり埋まる列のため）。最後に残った部分がその部材になるので、刃幅の分だけ寸法がずれることがあります。切る前に寸法を確かめてください。` : '';
 const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.10 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.10 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.11 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.11 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
@@ -1684,6 +1712,7 @@ function printSheets(res, colors){
         <ul class="pp-notes">
           <li>寸法はすべて<b>仕上がり寸法（mm）</b>です。</li>
           <li>刃幅（切りしろ）<b>${fmt(res.kerf)}mm</b> を見込んで配置しています。</li>
+          <li>切る位置は、<b>切った端から部材の寸法を測って</b>決めてください。刃幅の誤差は端材の側に出ます。</li>
           <li>図の横方向が合板の長辺（<b>木目の方向</b>）です。</li>
           <li>各部材の<b>上辺・左辺の内側の数字</b>が、その辺の長さです。</li>
           <li><b>赤い点線</b>が切る線、<b>丸い番号</b>が切る順番の目安です。</li>
@@ -1705,11 +1734,13 @@ function printSheets(res, colors){
     }
     const items = [...rows.values()].map(v => `<div class="pp-item"><span class="ck"></span><i class="sw" style="background:${colors.get(v.it.pid)}"></i>
       <span class="nm">${grpMark(v.it.g)}${esc(v.it.name)}</span><span class="sz">横${fmt(v.w)} × 縦${fmt(v.h)}</span><b>${v.n}枚</b></div>`).join('');
+    const bad = badNote(sh);
     const svgH = Math.max(100, 150 - Math.ceil(rows.size / 3) * 8);   // 部材の一覧が長いときは図を少し小さくして1ページに収める
     h += `<section class="pp">${head(no, `<span class="sheetno">${sheetNo(no - 1)}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（${fmt(g.t)}mmの全${g.count}枚中）`)}
       <div class="pp-sub">合板 <b>${fmt(sh.st.L)} × ${fmt(sh.st.S)}mm</b> ・ カット ${sh.cuts.length}回 ・ 刃幅 ${fmt(res.kerf)}mm ・ 図の横方向＝長辺（木目の方向）</div>
       <div class="pp-svg" style="height:${svgH}mm">${sheetSvg(sh, colors)}</div>
       <div class="pp-items">${items}</div>
+      ${bad ? `<div class="pp-bad">⚠ ${bad}</div>` : ''}
     ${PP_CREDIT}</section>`;
   }));
   return h + '</div>';
@@ -1757,7 +1788,7 @@ function renderResults(res){
     <div style="overflow-x:auto"><table class="sum"><tr><th>厚み</th><th>必要な合板</th><th>内訳（買うサイズ）</th><th>部材の数</th><th>歩留まり</th><th>カット回数</th></tr>${rows}
     ${res.groups.length > 1 ? `<tr><td><b>合計</b></td><td><b>${totSheets}枚</b></td><td></td><td></td><td>${pct(totPart, totSheet)}%</td><td>${totCuts}回</td></tr>` : ''}
     </table></div>${extra}
-    <p class="hint" style="margin-top:8px">※歩留まり＝合板の面積のうち、部材として使える割合です。カット回数は、図の配置を直線カットで切り分けるときの、いちばん少ない回数の目安です。</p>
+    <p class="hint" style="margin-top:8px">※歩留まり＝合板の面積のうち、部材として使える割合です。カット回数は、図の配置を直線カットで、部材が寸法どおりになるように切り分けるときの、いちばん少ない回数の目安です。</p>
     ${PRINT_BAR}
   </section>`;
 
@@ -1772,12 +1803,14 @@ function renderResults(res){
         const k = p.it.pid;
         if (!cnt.has(k)) cnt.set(k, {it: p.it, n: 0}); cnt.get(k).n++;
       }
+      const bad = badNote(sh);
       const legend = [...cnt.values()].map(v => `<span><i style="background:${colors.get(v.it.pid)}"></i>${grpMark(v.it.g)}${esc(v.it.name)}（A${fmt(v.it.a)}×B${fmt(v.it.b)}）×${v.n}</span>`).join('');
       h += `<section class="card sheetcard">
         <h3><span class="sheetno">${no}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中）</h3>
         <div class="meta">合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm ・ 歩留まり ${pct(used, sh.st.L * sh.st.S)}% ・ カット ${sh.cuts.length}回 ・ 図の横方向が合板の長辺（木目の方向）です。${howto}</div>
         <div id="svgwrap-${gi}-${si}">${sheetSvg(sh, colors)}</div>
         <div class="legend">${legend}</div>
+        ${bad ? `<div class="msg warn">⚠ ${bad}</div>` : ''}
         <div class="btns no-print"><button type="button" class="small" data-png="${gi}-${si}" data-no="${no}"
           data-cap="${no} ／ 厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中） ／ 合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm">🖼 この図を画像で保存</button></div>
       </section>`;
