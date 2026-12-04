@@ -51,13 +51,14 @@ button.danger{color:var(--red);border-color:#e3bcb6}
 /* ---- 表（エクセル風） ---- */
 .grid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
 table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
-table.grid.parts{min-width:840px}
+table.grid.parts{min-width:916px}
 table.grid.sheets{min-width:300px}
 table.grid.parts th:nth-child(2){min-width:150px}
 table.grid.parts th:nth-child(3){width:64px}
 table.grid.parts th:nth-child(4),table.grid.parts th:nth-child(5){width:80px}
 table.grid.parts th:nth-child(6){width:56px}
 th.dircol{width:316px}
+th.grpcol{width:76px;text-align:center}
 th.opcol{width:40px}
 table.grid.parts th.opcol{width:60px}
 table.grid th{position:sticky;top:0;z-index:1;background:#f8f4ed;color:#6f6252;font-size:12px;font-weight:600;text-align:left;
@@ -86,6 +87,14 @@ table.grid td input::placeholder{color:#d0c5b5;opacity:1;font-weight:400}
 .tablefoot .warn{color:var(--red)}
 .tablefoot .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}
 kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;border-bottom-width:2px;border-radius:4px;padding:0 4px}
+
+/* 同じ合板（－・●▲■◆★ から選ぶ） */
+td.grpcell select{display:block;width:100%;height:40px;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--brown-d);
+  text-align:center;text-align-last:center;cursor:pointer;outline:none;padding:0 14px 0 4px;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23a8987f'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 7px center}
+td.grpcell.none select{color:#b3a68f;font-weight:400}
+td.grpcell select option{color:var(--text);font-weight:700}
 
 /* 木目の向き（3択） */
 .seg{display:inline-flex;background:#f1ebe0;border-radius:9px;padding:2px;gap:2px;margin:0 6px}
@@ -124,6 +133,7 @@ table.sum th{background:var(--brown-l);font-size:13px}
 .legend{font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px}
 .legend span i{display:inline-block;width:12px;height:12px;border:1px solid #555;vertical-align:-1px;margin-right:4px}
 .sheetcard .btns{margin-top:8px}
+.grp{color:#6b4421;margin-right:3px}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 10px 18px}
 footer .privacy{margin:0 auto 6px;max-width:976px}   /* 上のカードと同じ幅。パソコンでは1文が1行に収まる */
 footer .privacy .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}   /* 狭い画面では、言葉の区切りで折り返す */
@@ -239,7 +249,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   table.grid.parts tbody{display:flex;flex-direction:column;gap:10px}
   table.grid.parts tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;background:#fff;
     border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;box-shadow:0 1px 3px rgba(80,50,20,.06);
-    grid-template-areas:"rn rn rn ops" "name name name name" "t a b q" "dir dir dir dir"}
+    grid-template-areas:"rn rn rn ops" "name name name grp" "t a b q" "dir dir dir dir"}
   table.grid.parts tr.blank{border-style:dashed;background:#fdfbf7}
   table.grid.parts td{display:block;border:0;height:auto;background:transparent!important;box-shadow:none!important;padding:0}
   table.grid.parts td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin:0 0 2px 2px}
@@ -258,6 +268,9 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   table.grid.parts td:nth-child(5){grid-area:b}
   table.grid.parts td:nth-child(6){grid-area:q}
   table.grid.parts td.dircell{grid-area:dir}
+  table.grid.parts td.grpcell{grid-area:grp}
+  table.grid.parts td.grpcell select{height:42px;border:1px solid #ddd2c0;border-radius:8px;background-color:#fff}
+  table.grid.parts td.grpcell select:focus{outline:2px solid var(--accent);border-color:transparent}
   table.grid.parts .seg{display:flex;margin:0}
   table.grid.parts .seg button{flex:1;padding:10px 2px;font-size:11.5px;letter-spacing:-.02em}
   table.grid.parts .seg button[data-d="free"]{flex:.6}
@@ -305,6 +318,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   .pp-t th,.pp-t td{border:.5pt solid #999;padding:1.2mm 2mm;text-align:left}
   .pp-t th{background:#efe6d6;font-size:8.5pt}
   .pp-t .r{text-align:right}
+  .pp-t .c{text-align:center}
   .pp-t tr{break-inside:avoid}
   .pp-t .tot td{background:#faf6ef}
   .pp-notes{margin:0;padding-left:5mm;font-size:9pt}
@@ -325,7 +339,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.08</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.09</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -380,13 +394,14 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
         <div class="helpbody">
           <p>辺A・辺Bはどちらに大きい数字を入れてもかまいません。厚みが同じ合板から切り出します。</p>
           <p><b>木目の向き</b>：合板の長辺（＝木目の方向）に、部材の<b>辺A</b>と<b>辺B</b>のどちらを沿わせるかを選びます。「自由」は回転してもよい部材です（材料をいちばん節約できます）。</p>
-          <p class="pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます</p>
+          <p><b>同じ合板</b>：扉や引き出しの前板など、<b>色や木目をそろえたい部材</b>に、同じ記号（●▲■◆★）を選びます。同じ記号の部材は、必ず同じ1枚の合板から切り出します。記号が違う部材や「－」の部材は、同じ合板に載ることも、別の合板になることもあります。</p>
+          <p class="pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます。「同じ合板」は数字キーでも選べ（1＝●、2＝▲、3＝■、4＝◆、5＝★）、エクセルの7列目に同じ数字を入れて貼り付けることもできます</p>
         </div>
       </details>
     </div>
     <div class="grid-wrap parts-wrap">
       <table class="grid parts">
-        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="opcol"></th></tr></thead>
+        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="grpcol" title="同じ記号の部材は、同じ1枚の合板から切り出します（色や木目をそろえたい部材に）">同じ合板</th><th class="opcol"></th></tr></thead>
         <tbody id="partRows"></tbody>
       </table>
     </div>
@@ -416,7 +431,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.08 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.09 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -533,6 +548,8 @@ function fmt(n){ return String(Math.round(n * 100) / 100); }
 
 /* ---------- 木取り計算 ---------- */
 const SPLITS = ['H', 'V', 'L', 'S'];
+// 「同じ合板」の組の記号（同じ記号の部材は、同じ1枚の合板から切り出す）
+const GROUPS = ['●', '▲', '■', '◆', '★'];
 const FITS = ['S', 'A'];
 
 // 置き方の候補 [合板の長辺方向の長さ, 短辺方向の長さ]
@@ -546,12 +563,33 @@ function fitsSheet(it, st){
   return it.ori.some(o => o[0] <= st.L + EPS && o[1] <= st.S + EPS);
 }
 
+// 「同じ合板」の組が、合板1枚に収まる置き方（組の記号・合板・切り方ごとに、収まった並べ順を1つ覚えておく）
+let groupFit = new Map();
+const groupKey = (g, st, split, fit) => `${g}|${st.id}|${split}|${fit}`;
+
 // 1枚の合板に、並んだ順に部材を置いていく（端から端までの直線カットだけで分けられる配置）
 // cuts は置きながら決めた切り方（部材がとても多い図で、下の planCuts が調べきれないときだけ使う）
+// 「同じ合板」の組（it.g）の部材は、組の全部が置けるときだけ置く（1つでも置けなければ、組ごと次の合板へ回す）
 function packSheet(st, items, kerf, split, fit){
-  const free = [{x: 0, y: 0, w: st.L, h: st.S}];
-  const placed = [], cuts = [], rem = [];
+  let free = [{x: 0, y: 0, w: st.L, h: st.S}];
+  const placed = [], cuts = [], rem = [], tried = new Set();
   for (const it of items){
+    if (!it.g){ if (!put(it)) rem.push(it); continue; }
+    if (tried.has(it.g)) continue;
+    tried.add(it.g);
+    const members = items.filter(x => x.g === it.g);
+    let ok = false;
+    for (const ord of [members, groupFit.get(groupKey(it.g, st, split, fit))]){
+      if (!ord) continue;
+      const f0 = free.slice(), p0 = placed.length, c0 = cuts.length;
+      if (ord.every(put)){ ok = true; break; }
+      free = f0; placed.length = p0; cuts.length = c0;     // 置けなかったので、組を置く前に戻す
+    }
+    if (!ok) rem.push(...members);
+  }
+  return {placed, cuts, rem};
+
+  function put(it){
     let best = null;
     for (let i = 0; i < free.length; i++){
       const F = free[i];
@@ -565,7 +603,7 @@ function packSheet(st, items, kerf, split, fit){
         }
       }
     }
-    if (!best){ rem.push(it); continue; }
+    if (!best) return false;
     const F = free.splice(best.i, 1)[0];
     const pw = best.pw, ph = best.ph;
     const remW = F.w - pw, remH = F.h - ph;
@@ -586,8 +624,8 @@ function packSheet(st, items, kerf, split, fit){
       if (remW - kerf > EPS) free.push({x: F.x + pw + kerf, y: F.y, w: remW - kerf, h: hFirst ? ph : F.h});
     };
     if (hFirst){ cutH(); cutV(); } else { cutV(); cutH(); }
+    return true;
   }
-  return {placed, cuts, rem};
 }
 
 /* ---- カット回数：配置が決まった図を、直線カットで切り分けるいちばん少ない回数 ----
@@ -832,10 +870,17 @@ function compute(state){
       warnings.push(`部材「${name}」の枚数が多すぎるため、計算に使っていません（500枚まで）。`);
       return;
     }
-    parts.push({pid: p.id, name, t, a, b, q, dir: p.dir});
+    parts.push({pid: p.id, name, t, a, b, q, dir: p.dir, g: GROUPS.includes(p.g) ? p.g : ''});
   });
   if (!parts.length) errors.push('部材が1つも入力されていません。「2. 切り出したい部材」に入力してください。');
   if (!types.length) errors.push('合板が1つも登録されていません。「1. 使う合板」に入力するか、よく使うサイズのボタンを押してください。');
+
+  // 「同じ合板」の組に、厚みの違う部材が入っていないか
+  for (const g of GROUPS){
+    const ps = parts.filter(p => p.g === g);
+    const ts = [...new Set(ps.map(p => p.t))];
+    if (ts.length > 1) warnings.push(`${g}の組に、厚みの違う部材（${ps.map(p => `${p.name} ${fmt(p.t)}mm`).join('・')}）が入っています。厚みの違う部材は同じ合板から切り出せないため、厚みごとに分けて、それぞれ同じ合板にまとめました。`);
+  }
 
   // 厚みごとにグループ分け
   const groups = new Map();
@@ -863,19 +908,50 @@ function compute(state){
         errors.push(`部材「${p.name}」（A${fmt(p.a)}×B${fmt(p.b)}mm）は、登録されている厚み ${fmt(t)}mm のどの合板にも収まりません。いちばん大きい合板は ${fmt(maxT.L)}×${fmt(maxT.S)}mm です。${tip}`);
         continue;
       }
-      for (let k = 0; k < p.q; k++) items.push({pid: p.pid, name: p.name, a: p.a, b: p.b, dir: p.dir, ori: probe.ori});
+      for (let k = 0; k < p.q; k++) items.push({pid: p.pid, name: p.name, a: p.a, b: p.b, dir: p.dir, ori: probe.ori, g: p.g});
     }
     if (!items.length) continue;
+    const grouped = checkGroups(gTypes, items, kerf, t, gParts, errors);
     const res = solveGroup(gTypes, items, kerf);
     if (!res){ errors.push(`厚み ${fmt(t)}mm の部材をうまく配置できませんでした。`); continue; }
+    // 組の指定で合板が増えたかどうか（組を指定しなかった場合と比べる）
+    let extra = 0;
+    if (grouped){
+      const plain = solveGroup(gTypes, items.map(it => Object.assign({}, it, {g: ''})), kerf);
+      if (plain && plain.count < res.count) extra = res.count - plain.count;
+    }
     const partArea = items.reduce((s, it) => s + it.a * it.b, 0);
-    out.push({t, sheets: res.sheets, count: res.count, sheetArea: res.area, partArea, cuts: res.cuts, partCount: items.length});
+    out.push({t, sheets: res.sheets, count: res.count, sheetArea: res.area, partArea, cuts: res.cuts, partCount: items.length, extra});
   }
   return {kerf, groups: out, errors, warnings};
 }
 
+// 「同じ合板」の組が、どれかの合板1枚にまるごと収まるかを調べ、収まる並べ順を覚えておく。
+// 収まらない組は案内を出し、組にまとめずに計算する。組が1つでも残っていれば true
+function checkGroups(types, items, kerf, t, gParts, errors){
+  groupFit = new Map();
+  let any = false;
+  for (const g of GROUPS){
+    const members = items.filter(it => it.g === g);
+    if (!members.length) continue;
+    let fits = false;
+    for (const st of types) for (const ord of makeOrders(members)) for (const split of SPLITS) for (const fit of FITS){
+      const key = groupKey(g, st, split, fit);
+      if (groupFit.has(key) || packSheet(st, ord, kerf, split, fit).rem.length) continue;
+      groupFit.set(key, ord); fits = true;
+    }
+    if (fits){ any = true; continue; }
+    const names = gParts.filter(p => p.g === g).map(p => p.name);
+    const tips = ['大きい合板を登録する', '組を2つに分ける'];
+    if (members.some(it => it.dir !== 'free')) tips.push('木目の向きを「自由」にする');
+    errors.push(`${g}の組（${names.join('・')}）は、登録した厚み ${fmt(t)}mm の合板1枚に収まりません。この組は、同じ合板にまとめずに計算しました。同じ合板にまとめたいときは、${tips.join('、')}などをお試しください。`);
+    for (const it of members) it.g = '';
+  }
+  return any;
+}
+
 /* ---------- 貼り付け文字の読み取り ---------- */
-const COLS = {sheet: ['t', 'a', 'b'], part: ['name', 't', 'a', 'b', 'q', 'dir']};
+const COLS = {sheet: ['t', 'a', 'b'], part: ['name', 't', 'a', 'b', 'q', 'dir', 'g']};
 
 function parseDir(v){
   const s = normStr(v).toUpperCase();
@@ -883,6 +959,14 @@ function parseDir(v){
   if (/A|縦/.test(s)) return 'A';
   if (/B|横/.test(s)) return 'B';
   return 'free';
+}
+// 「同じ合板」の列：記号そのもの（白抜きの記号も可）か、1〜5の数字（1＝●、2＝▲ …）。それ以外は「－（指定なし）」
+function parseGroup(v){
+  const s = normStr(v), hollow = '○△□◇☆';
+  if (!s) return '';
+  if (/^[1-5]$/.test(s)) return GROUPS[+s - 1];
+  const c = s.charAt(0), i = hollow.indexOf(c);
+  return GROUPS.includes(c) ? c : (i >= 0 ? GROUPS[i] : '');
 }
 
 // タブ区切りの文字（エクセルのコピー）を表の形に。見出し行は自動で飛ばす
@@ -940,7 +1024,8 @@ function sanitize(d){
       return x;
     }),
     parts: d.parts.filter(p => p && typeof p === 'object').map(p => {
-      const x = {id: newId(), name: sv(p.name), t: sv(p.t), a: sv(p.a), b: sv(p.b), q: sv(p.q === undefined ? '1' : p.q), dir: dirMap[p.dir] || 'free'};
+      const x = {id: newId(), name: sv(p.name), t: sv(p.t), a: sv(p.a), b: sv(p.b), q: sv(p.q === undefined ? '1' : p.q), dir: dirMap[p.dir] || 'free',
+        g: GROUPS.includes(p.g) ? p.g : ''};   // 「同じ合板」の記号のない、前の版のファイルは「－」として読む
       if (isBlankRow('part', x)) x.q = '';   // 空の行に残った枚数は消しておく
       return x;
     })
@@ -994,14 +1079,17 @@ function partRowHtml(p){
     cell('name', p.name, '', '', '部材名') + cell('t', p.t, 'num', 'decimal', '厚み(mm)') +
     cell('a', p.a, 'num', 'decimal', '辺A(mm)') + cell('b', p.b, 'num', 'decimal', '辺B(mm)') + cell('q', p.q, 'num', 'numeric', '枚数') +
     `<td class="dircell" data-label="木目の向き（木目＝合板の長辺方向）"><div class="seg" role="radiogroup" aria-label="木目の向き">${seg}</div></td>` +
+    `<td class="grpcell${p.g ? '' : ' none'}" data-label="同じ合板"><select data-k="g" aria-label="同じ合板（同じ記号の部材は、同じ1枚の合板から切り出す）" title="同じ記号の部材は、同じ1枚の合板から切り出します">${GROUP_OPTS.replace(`value="${p.g}"`, `value="${p.g}" selected`)}</select></td>` +
     `<td class="ops"><button type="button" data-act="copy" tabindex="-1" title="この行を複製">⧉</button><button type="button" class="del" data-act="del" tabindex="-1" title="この行を削除">✕</button></td></tr>`;
 }
+// 「同じ合板」の選択肢（－＝指定なし）。押して選ぶだけで入れられる
+const GROUP_OPTS = ['', ...GROUPS].map(g => `<option value="${g}">${g || '－'}</option>`).join('');
 const rowHtml = (kind, x) => kind === 'sheet' ? sheetRowHtml(x) : partRowHtml(x);
 
 // 新しい行は厚みも空欄（違う厚みのまま計算してしまうのを防ぐ）
 function blankItem(kind){
   return kind === 'sheet' ? {id: newId(), t: '', a: '', b: ''}
-    : {id: newId(), name: '', t: '', a: '', b: '', q: '', dir: 'free'};
+    : {id: newId(), name: '', t: '', a: '', b: '', q: '', dir: 'free', g: ''};
 }
 // 部材の行に何か入力されたら、枚数が空欄のときだけ「1」を入れる（空の行は枚数も空欄のまま）
 function fillDefaultQ(kind, item){
@@ -1130,6 +1218,7 @@ function applyGrid(kind, startRow, startCol, grid){
       const k = cols[startCol + c];
       if (!k) return;
       if (k === 'dir') item.dir = parseDir(v) || item.dir;
+      else if (k === 'g') item.g = parseGroup(v);
       else item[k] = k === 'name' ? v : normStr(v);
     });
     if (kind === 'sheet') normalizeSheet(item);
@@ -1141,7 +1230,7 @@ function confirmOverflow(kind, startCol, grid){
   const cols = COLS[kind], avail = cols.length - startCol;
   const extra = overflowCols(grid, avail);
   if (!extra) return true;
-  const names = {t: '厚み', a: kind === 'sheet' ? '長辺' : '辺A', b: kind === 'sheet' ? '短辺' : '辺B', name: '部材名', q: '枚数', dir: '木目の向き'};
+  const names = {t: '厚み', a: kind === 'sheet' ? '長辺' : '辺A', b: kind === 'sheet' ? '短辺' : '辺B', name: '部材名', q: '枚数', dir: '木目の向き', g: '同じ合板'};
   const range = `「${names[cols[startCol]]}」〜「${names[cols[cols.length - 1]]}」`;
   return confirm(`貼り付けるデータの列数が、表に入る列数より多くなっています。\n\n表に入るのは ${range} の ${avail}列です。\nそれより右側の ${extra}列分のデータは切り捨てられます。\n\nこのまま貼り付けますか？\n（「キャンセル」を押すと貼り付けをやめます。エクセル側の列の並びを確認してください）`);
 }
@@ -1157,7 +1246,8 @@ function bindTable(kind){
     const tr = e.target.closest('tr'), k = e.target.dataset.k;
     const item = tr && k && rowItem(tr); if (!item) return;
     item[k] = e.target.value;
-    if (k !== 'q' && fillDefaultQ(kind, item)) tr.querySelector('[data-k="q"]').value = '1';
+    if (k === 'g') e.target.parentNode.classList.toggle('none', !item.g);
+    if (k !== 'q' && k !== 'g' && fillDefaultQ(kind, item)) tr.querySelector('[data-k="q"]').value = '1';
     if (ensureTrailing(kind)){
       const list = listOf(kind);
       tb.insertAdjacentHTML('beforeend', rowHtml(kind, list[list.length - 1]));
@@ -1205,10 +1295,18 @@ function bindTable(kind){
       else if (/^[fF0]$/.test(e.key)) d = 'free';
       if (d){ e.preventDefault(); setDir(kind, tr, d); tr.querySelector('.seg .on').focus(); return; }
     }
+    // 「同じ合板」：1〜5 の数字キーで ●▲■◆★、0 や - で「－」。上下の矢印は、ふつうどおり選択肢を切り替える
+    const isSel = e.target.tagName === 'SELECT';
+    if (isSel && /^[0-5-]$/.test(e.key)){
+      e.preventDefault();
+      e.target.value = parseGroup(e.key);
+      e.target.dispatchEvent(new Event('input', {bubbles: true}));
+      return;
+    }
     let step = 0;
     if (e.key === 'Enter') step = e.shiftKey ? -1 : 1;
-    else if (e.key === 'ArrowDown') step = 1;
-    else if (e.key === 'ArrowUp') step = -1;
+    else if (!isSel && e.key === 'ArrowDown') step = 1;
+    else if (!isSel && e.key === 'ArrowUp') step = -1;
     if (!step) return;
     e.preventDefault();
     const rows = [...tb.rows], next = rows[rows.indexOf(tr) + step];
@@ -1350,11 +1448,11 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.08',
+    app: 'KIDORU Ver.1.09',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
-    parts: state.parts.filter(x => !isBlankRow('part', x)).map(({name, t, a, b, q, dir}) => ({name, t, a, b, q, dir}))
+    parts: state.parts.filter(x => !isBlankRow('part', x)).map(({name, t, a, b, q, dir, g}) => ({name, t, a, b, q, dir, g}))
   };
   const json = JSON.stringify(clean, null, 1);
   const saved = await saveAs({def: fileNames.data(), ext: '.json', mime: 'application/json', desc: '木取りデータ', title: 'ファイルに保存',
@@ -1416,9 +1514,10 @@ function dimSvg(x1, y1, x2, y2, label, fs, color, halo){
 }
 
 // 部材1つ分の寸法と名前。上辺の内側に横の長さ、左辺の内側に縦の長さを書く
-function pieceDims(x, y, w, h, name, fill, base, minFs){
+function pieceDims(x, y, w, h, name, fill, base, minFs, grp){
   const tw = fmt(w), th = fmt(h), gap = base * 0.2;
-  const nm = name.length > 12 ? name.slice(0, 11) + '…' : name;
+  // 「同じ合板」の組の記号は、部材名の前に付ける（寸法の紺・切る順番の赤い丸がある、部材の角や辺から離すため）
+  const nm = (grp ? grp + ' ' : '') + (name.length > 12 ? name.slice(0, 11) + '…' : name);
   const nameAt = (ix, iy, iw, ih) => {
     const lab = iw > 0 && ih > 0 && centerLabel(iw, ih, [[nm]], base * 1.1, minFs);
     return lab ? labelSvg(ix + iw / 2, iy + ih / 2, lab, 'fill="#222" font-weight="600"') : '';
@@ -1480,7 +1579,7 @@ function sheetSvg(sh, colors){
       }
     }
     // 上辺・左辺の内側に、その辺の長さを書く（入らないほど小さい部材は、中央に「横×縦」でまとめて書く）
-    g += pieceDims(x, y, p.w, p.h, it.name, fill, base, minFs);
+    g += pieceDims(x, y, p.w, p.h, it.name, fill, base, minFs, it.g);
   }
   // 切る線（赤い点線）と切る順番
   const r = L / 120;
@@ -1507,16 +1606,21 @@ const HOWTO_READ = '部材の上辺・左辺の内側にある紺色の数字が
 const PRINT_BAR = `<div class="actions no-print"><button type="button" class="primary" data-print>📄 A4のカット依頼書をPDF保存・印刷</button>
   <span class="hint" style="margin:0">すべての木取り図をA4横向きの用紙にまとめます。PDFにするときは、印刷画面の送り先（プリンター）で「PDFに保存」を選んでください。</span></div>`;
 const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
+// 「同じ合板」の組の記号（部材名の前に付ける）と、組を使っているかどうか
+const grpMark = g => g ? `<b class="grp">${g}</b>` : '';
+const usesGroups = res => res.groups.some(g => g.sheets.some(sh => sh.placed.some(p => p.it.g)));
+const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.08 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.08 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.09 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.09 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
   const d = ymd('/'), pj = state.title.trim();
   const head = (no, title) => `<div class="pp-head"><b>${title}</b><span>${pj ? esc(pj) + ' ・ ' : ''}${d} ・ ${no} / ${pages}ページ</span></div>`;
   // 表紙：買う合板と、切り出す部材の一覧
+  const grouped = usesGroups(res);
   let buy = '', list = '', n = 0;
   for (const g of res.groups){
     const by = new Map();
@@ -1528,7 +1632,7 @@ function printSheets(res, colors){
     }
     for (const v of parts.values()){
       list += `<tr><td class="r">${++n}</td><td><i class="sw" style="background:${colors.get(v.it.pid)}"></i>${esc(v.it.name)}</td><td>${fmt(g.t)}mm</td>
-        <td>${fmt(v.it.a)} × ${fmt(v.it.b)}mm</td><td class="r"><b>${v.n}枚</b></td><td>${DIR_TEXT[v.it.dir] || ''}</td></tr>`;
+        <td>${fmt(v.it.a)} × ${fmt(v.it.b)}mm</td><td class="r"><b>${v.n}枚</b></td><td>${DIR_TEXT[v.it.dir] || ''}</td>${grouped ? `<td class="c">${grpMark(v.it.g) || '－'}</td>` : ''}</tr>`;
     }
   }
   let h = `<div id="printArea"><div class="pp-stale">⚠ この木取り図は、入力内容を変更する前の古い内容です。</div>
@@ -1547,9 +1651,10 @@ function printSheets(res, colors){
           <li>各部材の<b>上辺・左辺の内側の数字</b>が、その辺の長さです。</li>
           <li><b>赤い点線</b>が切る線、<b>丸い番号</b>が切る順番の目安です。</li>
           <li>残った部分（斜線）は端材です。</li>
+          ${grouped ? '<li>記号（●▲など）が同じ部材は、色や木目をそろえるため、<b>同じ1枚の合板</b>から切り出します。</li>' : ''}
         </ul></div>
       <div><h2>切り出す部材の一覧</h2>
-        <table class="pp-t"><tr><th class="r">No</th><th>部材名</th><th>厚み</th><th>寸法（辺A×辺B）</th><th class="r">枚数</th><th>木目の向き</th></tr>${list}</table></div>
+        <table class="pp-t"><tr><th class="r">No</th><th>部材名</th><th>厚み</th><th>寸法（辺A×辺B）</th><th class="r">枚数</th><th>木目の向き</th>${grouped ? '<th class="c">同じ合板</th>' : ''}</tr>${list}</table></div>
     </div>
   ${PP_CREDIT}</section>`;
   // 2ページ目から：合板1枚ごとの木取り図
@@ -1562,7 +1667,7 @@ function printSheets(res, colors){
       if (!rows.has(k)) rows.set(k, {it: p.it, w: p.w, h: p.h, n: 0}); rows.get(k).n++;
     }
     const items = [...rows.values()].map(v => `<div class="pp-item"><span class="ck"></span><i class="sw" style="background:${colors.get(v.it.pid)}"></i>
-      <span class="nm">${esc(v.it.name)}</span><span class="sz">横${fmt(v.w)} × 縦${fmt(v.h)}</span><b>${v.n}枚</b></div>`).join('');
+      <span class="nm">${grpMark(v.it.g)}${esc(v.it.name)}</span><span class="sz">横${fmt(v.w)} × 縦${fmt(v.h)}</span><b>${v.n}枚</b></div>`).join('');
     const svgH = Math.max(100, 150 - Math.ceil(rows.size / 3) * 8);   // 部材の一覧が長いときは図を少し小さくして1ページに収める
     h += `<section class="pp">${head(no, `<span class="sheetno">${sheetNo(no - 1)}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（${fmt(g.t)}mmの全${g.count}枚中）`)}
       <div class="pp-sub">合板 <b>${fmt(sh.st.L)} × ${fmt(sh.st.S)}mm</b> ・ カット ${sh.cuts.length}回 ・ 刃幅 ${fmt(res.kerf)}mm ・ 図の横方向＝長辺（木目の方向）</div>
@@ -1599,7 +1704,7 @@ function renderResults(res){
   state.parts.forEach((p, i) => colors.set(p.id, colorOf(i)));
 
   let totSheets = 0, totPart = 0, totSheet = 0, totCuts = 0;
-  let rows = '';
+  let rows = '', extra = '';
   for (const g of res.groups){
     const by = new Map();
     for (const s of g.sheets){
@@ -1608,16 +1713,18 @@ function renderResults(res){
     const detail = [...by.values()].map(v => `${fmt(v.st.L)}×${fmt(v.st.S)}mm を ${v.n}枚`).join('<br>');
     rows += `<tr><td><b>${fmt(g.t)}mm</b></td><td><b>${g.count}枚</b></td><td>${detail}</td><td>${g.partCount}個</td><td>${pct(g.partArea, g.sheetArea)}%</td><td>${g.cuts}回</td></tr>`;
     totSheets += g.count; totPart += g.partArea; totSheet += g.sheetArea; totCuts += g.cuts;
+    if (g.extra) extra += `<div class="msg warn">ℹ 「同じ合板」の指定のため、厚み ${fmt(g.t)}mm の合板が${g.extra}枚増えています（指定しない場合は${g.count - g.extra}枚）。</div>`;
   }
   h += `<section class="card"><h2>📋 まとめ</h2>
     <p class="hint">刃幅（チップソー）${fmt(res.kerf)}mm で計算しました。まず合板の枚数がいちばん少なくなる配置を選び、同じ枚数なら切る回数が少ない配置を選んでいます。</p>
     <div style="overflow-x:auto"><table class="sum"><tr><th>厚み</th><th>必要な合板</th><th>内訳（買うサイズ）</th><th>部材の数</th><th>歩留まり</th><th>カット回数</th></tr>${rows}
     ${res.groups.length > 1 ? `<tr><td><b>合計</b></td><td><b>${totSheets}枚</b></td><td></td><td></td><td>${pct(totPart, totSheet)}%</td><td>${totCuts}回</td></tr>` : ''}
-    </table></div>
+    </table></div>${extra}
     <p class="hint" style="margin-top:8px">※歩留まり＝合板の面積のうち、部材として使える割合です。カット回数は、図の配置を直線カットで切り分けるときの、いちばん少ない回数の目安です。</p>
     ${PRINT_BAR}
   </section>`;
 
+  const howto = HOWTO_READ + (usesGroups(res) ? GRP_READ : '');
   let seq = 0;
   res.groups.forEach((g, gi) => {
     g.sheets.forEach((sh, si) => {
@@ -1628,10 +1735,10 @@ function renderResults(res){
         const k = p.it.pid;
         if (!cnt.has(k)) cnt.set(k, {it: p.it, n: 0}); cnt.get(k).n++;
       }
-      const legend = [...cnt.values()].map(v => `<span><i style="background:${colors.get(v.it.pid)}"></i>${esc(v.it.name)}（A${fmt(v.it.a)}×B${fmt(v.it.b)}）×${v.n}</span>`).join('');
+      const legend = [...cnt.values()].map(v => `<span><i style="background:${colors.get(v.it.pid)}"></i>${grpMark(v.it.g)}${esc(v.it.name)}（A${fmt(v.it.a)}×B${fmt(v.it.b)}）×${v.n}</span>`).join('');
       h += `<section class="card sheetcard">
         <h3><span class="sheetno">${no}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中）</h3>
-        <div class="meta">合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm ・ 歩留まり ${pct(used, sh.st.L * sh.st.S)}% ・ カット ${sh.cuts.length}回 ・ 図の横方向が合板の長辺（木目の方向）です。${HOWTO_READ}</div>
+        <div class="meta">合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm ・ 歩留まり ${pct(used, sh.st.L * sh.st.S)}% ・ カット ${sh.cuts.length}回 ・ 図の横方向が合板の長辺（木目の方向）です。${howto}</div>
         <div id="svgwrap-${gi}-${si}">${sheetSvg(sh, colors)}</div>
         <div class="legend">${legend}</div>
         <div class="btns no-print"><button type="button" class="small" data-png="${gi}-${si}" data-no="${no}"
