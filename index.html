@@ -161,8 +161,11 @@ footer .privacy b{color:#5d5144}
 @media (max-width:420px){.devtabs button{font-size:11px;padding:7px 2px;letter-spacing:-.02em}}
 .devpanel{display:none}
 .devpanel.on{display:block}
-/* スマホの案内の最初の文や、まとめの選び方の文は、言葉の切れ目で折り返す（対応していないブラウザでは、ふだんどおり） */
-.devpanel[data-dev="ios"]>p:first-child,.devpanel[data-dev="android"]>p:first-child,.hint.phrase{word-break:auto-phrase}
+/* スマホの案内の最初の文や、計算結果・カット依頼書の文は、言葉の切れ目で折り返し、最後の行が短くなりすぎないようにする
+   （対応していないブラウザでは、ふだんどおり）。.sent は1文ずつのまとまりで、文の切れ目で行が変わる */
+.devpanel[data-dev="ios"]>p:first-child,.devpanel[data-dev="android"]>p:first-child,
+#results .hint,#results .meta,#results .msg,.pp-notes li,.pp-sub,.pp-bad{word-break:auto-phrase;text-wrap:pretty}
+#results .sent{display:inline-block}
 .appsec .steps{margin:6px 0;padding-left:20px}
 .appsec .steps li{margin:4px 0}
 .appsec ul.steps{list-style:none;padding-left:0}
@@ -1788,11 +1791,11 @@ function renderResults(res){
     if (g.extra) extra += `<div class="msg warn">ℹ 「同じ合板」の指定のため、厚み ${fmt(g.t)}mm の合板が${g.extra}枚増えています（指定しない場合は${g.count - g.extra}枚）。</div>`;
   }
   h += `<section class="card"><h2>📋 まとめ</h2>
-    <p class="hint phrase">刃幅（チップソー）${fmt(res.kerf)}mm で計算しました。合板の枚数がいちばん少なく、枚数が同じなら合板の合計の大きさが小さく（余りが少なく）、それも同じなら切る回数が少なくなる配置を選んでいます。</p>
+    <p class="hint">刃幅（チップソー）${fmt(res.kerf)}mm で計算しました。合板の枚数がいちばん少なく、枚数が同じなら合板の合計の大きさが小さく（余りが少なく）、それも同じなら切る回数が少なくなる配置を選んでいます。</p>
     <div style="overflow-x:auto"><table class="sum"><tr><th>厚み</th><th>必要な合板</th><th>内訳（買うサイズ）</th><th>部材の数</th><th>歩留まり</th><th>カット回数</th></tr>${rows}
     ${res.groups.length > 1 ? `<tr><td><b>合計</b></td><td><b>${totSheets}枚</b></td><td></td><td></td><td>${pct(totPart, totSheet)}%</td><td>${totCuts}回</td></tr>` : ''}
     </table></div>${extra}
-    <p class="hint" style="margin-top:8px">※歩留まり＝合板の面積のうち、部材として使える割合です。カット回数は、図の配置を直線カットで、部材が寸法どおりになるように切り分けるときの、いちばん少ない回数の目安です。</p>
+    <p class="hint" style="margin-top:8px"><span class="sent">※歩留まり＝合板の面積のうち、部材として使える割合です。</span><span class="sent">カット回数は、図の配置を直線カットで、部材が寸法どおりになるように切り分けるときの、いちばん少ない回数の目安です。</span></p>
     ${PRINT_BAR}
   </section>`;
 
@@ -1840,8 +1843,14 @@ function pngBlob(key, caption){
       cv.width = w; cv.height = h + top;
       const cx = cv.getContext('2d');
       cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-      cx.fillStyle = '#2b2620'; cx.font = `bold 40px ${PNG_FONT}`;
-      cx.fillText(caption, 48, 62);
+      // 見出しは右上の「KIDORU…」に重ならないよう、長いとき（作品名が長いときなど）は文字を小さくする
+      cx.font = `24px ${PNG_FONT}`;
+      const room = w - 48 - cx.measureText(CREDIT).width - 40 - 48;
+      let fs = 40;
+      cx.font = `bold ${fs}px ${PNG_FONT}`;
+      while (fs > 24 && cx.measureText(caption).width > room){ fs -= 2; cx.font = `bold ${fs}px ${PNG_FONT}`; }
+      cx.fillStyle = '#2b2620';
+      cx.fillText(caption, 48, 62, room);       // それでも入らないときは、横幅を詰めて収める
       cx.fillStyle = '#94866f'; cx.font = `24px ${PNG_FONT}`; cx.textAlign = 'right';
       cx.fillText(CREDIT, w - 48, 60); cx.textAlign = 'left';
       cx.drawImage(img, 0, top, w, h);
