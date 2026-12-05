@@ -156,9 +156,13 @@ footer .privacy b{color:#5d5144}
 .appsec p{margin:6px 0}
 .devnote{margin:4px 0 0;color:#2f6b2f;font-weight:600;font-size:12.5px}
 .devtabs{display:flex;margin:6px 0 8px}
-.devtabs button{flex:1;padding:8px 4px}
+.devtabs button{flex:1 1 0;min-width:0;padding:8px 4px;white-space:normal;word-break:auto-phrase;overflow-wrap:anywhere}
+/* 幅の狭いスマホでは、切り替えボタンの文字を少し小さくして3つを枠に収める（それでも入らなければ2行にする） */
+@media (max-width:420px){.devtabs button{font-size:11px;padding:7px 2px;letter-spacing:-.02em}}
 .devpanel{display:none}
 .devpanel.on{display:block}
+/* スマホの案内の最初の文は、言葉の切れ目で折り返す（対応していないブラウザでは、ふだんどおり） */
+.devpanel[data-dev="ios"]>p:first-child,.devpanel[data-dev="android"]>p:first-child{word-break:auto-phrase}
 .appsec .steps{margin:6px 0;padding-left:20px}
 .appsec .steps li{margin:4px 0}
 .appsec ul.steps{list-style:none;padding-left:0}
@@ -477,7 +481,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
         <div class="seg devtabs" role="tablist" aria-label="端末の種類">
           <button type="button" role="tab" data-dev="pc">パソコン</button>
           <button type="button" role="tab" data-dev="ios">iPhone・iPad</button>
-          <button type="button" role="tab" data-dev="android">Androidスマホ</button>
+          <button type="button" role="tab" data-dev="android">Android<wbr>スマホ</button>
         </div>
         <div class="devpanel" data-dev="pc" role="tabpanel">
           <p>アプリとして追加すると、デスクトップやタスクバー・Dockから1クリックで、専用の画面で開けます。エクセルと並べて作業しやすく、ネットにつながっていなくても開けます。</p>
@@ -490,7 +494,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
           <p class="tipbox">💡 追加したあとは、KIDORUのアイコンから開けば、いつでも前回の続きから始められます。</p>
         </div>
         <div class="devpanel" data-dev="ios" role="tabpanel">
-          <p>入力や印刷はパソコンがおすすめです。iPhone・iPadは、木取り図の確認や、お店でカット依頼書を見せるときに便利です。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <p>入力や印刷は、パソコンの方がずっと使いやすいです。iPhone・iPadでも、すべての機能が使えます。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
           <ol class="steps">
             <li>Safari でこのページを開きます。</li>
             <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印のマーク）を押します。見当たらないときは、「…」のボタンを押すと出てきます。</li>
@@ -500,7 +504,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
           <p class="tipbox">💡 アイコンから開けば、いつでも前回の続きから始められます。</p>
         </div>
         <div class="devpanel" data-dev="android" role="tabpanel">
-          <p>入力や印刷はパソコンがおすすめです。Androidスマホは、木取り図の確認や、お店でカット依頼書を見せるときに便利です。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <p>入力や印刷は、パソコンの方がずっと使いやすいです。Androidスマホでも、すべての機能が使えます。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
           <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
           <ol class="steps">
             <li>Chrome でこのページを開きます。</li>
