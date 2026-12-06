@@ -347,7 +347,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.11</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.12</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -439,7 +439,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.11 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.12 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -720,7 +720,7 @@ function planCuts(st, placed, kerf, fallback){
           // m：どの端から何mm測って切るか（測った側の板の幅・高さ）
           const m = {edge: v ? (nearSide ? '左' : '右') : (nearSide ? '上' : '下'), d: nearSide ? c - (v ? x0 : y0) : (v ? x1 : y1) - (c + kerf)};
           best = {n: 1 + ra.n + rb.n, cost, bad: ra.bad.concat(rb.bad),
-            cut: {o: v ? 'v' : 'h', pos: cd.pos, from: v ? y0 : x0, to: v ? y1 : x1, m}, kids: [ra, rb], area: (x1 - x0) * (y1 - y0)};
+            cut: {o: v ? 'v' : 'h', pos: cd.pos, from: v ? y0 : x0, to: v ? y1 : x1, m}, kids: [ra, rb], x0, y0};
         }
       }
       if (best && best.cost <= least) break;
@@ -731,16 +731,49 @@ function planCuts(st, placed, kerf, fallback){
   }
   let root;
   try { root = solve(0, 0, st.L, st.S, placed, true, true); } catch (e){ if (e !== PLAN_GIVE_UP) throw e; }
-  if (!root || root.n === Infinity) return {n: fallback.length, cost: fallback.length, bad: [], cuts: fallback};
-  // 切る順番：いま手元にある板のうち、大きい板から先に分ける
-  const cuts = [], queue = [root];
-  while (queue.length){
-    queue.sort((p, q) => q.area - p.area);
-    const node = queue.shift();
-    cuts.push(node.cut);
-    for (const kid of node.kids) if (kid.n) queue.push(kid);
-  }
-  return {n: cuts.length, cost: root.cost, bad: root.bad, cuts};
+  if (!root || root.n === Infinity) return {n: fallback.length, cost: fallback.length, bad: [], cuts: flatOrder(st, fallback, kerf)};
+  return {n: root.n, cost: root.cost, bad: root.bad, cuts: cutOrder(root)};
+}
+
+/* 切る順番（丸い番号）：人が手に持った板を、1枚ずつ切り終えてから次の板に移る順番にする。
+   ① いま手元にある板を、同じ向きで端から端まで通る線（端材を落とす線も含む）で、続けて分ける。
+      順番は、左から右（上から下）。ただし、ある線の寸法を測る端がほかの線の切り口のときは、その線を先に切る
+      （切り方の組み立てで、先に分けた線を先に切る）
+   ② 分かれた板を、左の板から（上の板から）1枚ずつ、①②を繰り返して仕上げる。端材だけの板は切らないので飛ばす
+   線の位置・本数・測る端は変えない（番号の順番だけを決める） */
+function cutOrder(root){
+  const out = [];
+  const board = node => {
+    const o = node.cut.o, pieces = [];
+    let open = [node];          // 今すぐ切れる線（先に分けるべき線を、もう切り終えたもの）
+    while (open.length){
+      open.sort((p, q) => p.cut.pos - q.cut.pos);
+      const nd = open.shift();
+      out.push(nd.cut);
+      for (const kid of nd.kids) if (kid.n) (kid.cut.o === o ? open : pieces).push(kid);
+    }
+    pieces.sort(o === 'v' ? (p, q) => p.x0 - q.x0 || p.y0 - q.y0 : (p, q) => p.y0 - q.y0 || p.x0 - q.x0);
+    pieces.forEach(board);
+  };
+  board(root);
+  return out;
+}
+// 置きながら決めた切り方（部材がとても多く、上の組み立てを調べきれないとき）にも、同じ順番の決まりを当てる。
+// 線の一覧から「どの板をどの線で分けるか」を組み立て直してから番号を振る（組み立てられなければ、今の順番のまま）
+function flatOrder(st, cuts, kerf){
+  const tree = (cs, x0, y0, x1, y1) => {
+    if (!cs.length) return {n: 0};
+    const span = cs.filter(c => c.o === 'v' ? c.from <= y0 + EPS && c.to >= y1 - EPS : c.from <= x0 + EPS && c.to >= x1 - EPS);
+    if (!span.length) return null;
+    const c = span.reduce((p, q) => q.pos < p.pos ? q : p);     // 板の端から端まで通る線のうち、いちばん左（上）の線で分ける
+    const v = c.o === 'v', near = [], far = [];     // 線の手前（左・上）の板と、先（右・下）の板に分ける
+    for (const d of cs) if (d !== c) ((d.o === c.o ? d.pos < c.pos : d.to <= c.pos + EPS) ? near : far).push(d);
+    const A = v ? tree(near, x0, y0, c.pos, y1) : tree(near, x0, y0, x1, c.pos);
+    const B = v ? tree(far, c.pos + kerf, y0, x1, y1) : tree(far, x0, c.pos + kerf, x1, y1);   // 刃の厚みの先が、次の板の端
+    return A && B ? {n: cs.length, cut: c, kids: [A, B], x0, y0} : null;
+  };
+  const root = tree(cuts, 0, 0, st.L, st.S);
+  return root && root.n ? cutOrder(root) : cuts;
 }
 
 // 同じ配置は何度も出てくるので、切り方は配置ごとに一度だけ調べる
@@ -1518,7 +1551,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.11',
+    app: 'KIDORU Ver.1.12',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1684,8 +1717,8 @@ const badNote = sh => sh.bad && sh.bad.length ? `この合板では、${[...new 
 const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.11 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.11 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.12 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.12 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
