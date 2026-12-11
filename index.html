@@ -347,7 +347,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
 <header>
   <h1>
     <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
-    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.12</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.13</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
   </h1>
   <div class="tools">
     <button id="btnExport" type="button">💾 ファイルに保存</button>
@@ -439,7 +439,7 @@ dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
   <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
   <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
-  <div class="credit"><b>KIDORU</b> Ver.1.12 ・ by YAGU-LAB</div>
+  <div class="credit"><b>KIDORU</b> Ver.1.13 ・ by YAGU-LAB</div>
 </footer>
 
 <!-- 保存するファイル名を決める小窓 -->
@@ -820,6 +820,50 @@ function sheetBest(sh, kerf){
   }
   return sh.best;
 }
+/* 同じ寸法をまとめる：枚数・大きさ・カット回数が同じなら、同じ幅の帯（同じ寸法の部材の列や段）が続けて並ぶ並びにする。
+   パネルソーや丸鋸のガイド（平行定規）を同じ寸法のまま続けて切れ、図も読みやすくなるため。
+   板（はじめは合板1枚）の部材を、今の切り方で板の端から端まで通る線で区切られた「帯」に分け、帯の幅ごとにまとめて並べ直す
+   （幅の種類の順番は、はじめに出てきた順のまま）。帯の中も、同じように繰り返す。
+   並べ直した図の切り方を調べ直し、決まりを守ったうえでの回数が増えないときだけ置き換える */
+function tidySheet(st, placed, plan, kerf){
+  if (!plan.cuts.length || plan.cuts.some(c => !c.m)) return null;     // 切り方を調べきれなかった合板は、そのまま
+  const move = new Map(placed.map(p => [p, {x: 0, y: 0}]));            // 部材ごとの動かす量
+  let changed = false;
+  // 板の中の部材 ps を、今の切り方で板の端から端まで通る線で「帯」に分けて並べ直す（座標はすべて、並べ直す前の図のもの）
+  const board = (ps, x0, y0, x1, y1) => {
+    if (ps.length < 2) return;
+    for (const v of [true, false]){                       // v：縦の線で左右に分ける　／　そうでなければ：横の線で上下に分ける
+      const a0 = v ? y0 : x0, a1 = v ? y1 : x1, b0 = v ? x0 : y0, b1 = v ? x1 : y1;
+      const lo = p => v ? p.x : p.y, hi = p => v ? p.x + p.w : p.y + p.h;
+      const at = [...new Set(plan.cuts.filter(c => c.o === (v ? 'v' : 'h') && c.from <= a0 + kerf + EPS && c.to >= a1 - kerf - EPS
+        && c.pos > b0 + EPS && c.pos < b1 - EPS).map(c => c.pos))].sort((p, q) => p - q);
+      if (!at.length) continue;
+      const edges = [b0, ...at, b1], bands = edges.slice(1).map((r1, k) => ({r0: edges[k], r1, ps: []}));
+      for (const p of ps) bands[at.filter(c => c <= lo(p) + EPS).length].ps.push(p);
+      const full = bands.filter(b => b.ps.length);
+      for (const b of full){ b.s = Math.min(...b.ps.map(lo)); b.e = Math.max(...b.ps.map(hi)); }
+      // 帯の幅ごとにまとめる（幅の種類は、はじめに出てきた順）。順番が変わるときだけ、刃幅をはさんで詰めて並べ直す
+      const kinds = [...new Set(full.map(b => key6(b.e - b.s)))];
+      const order = kinds.flatMap(k => full.filter(b => key6(b.e - b.s) === k));
+      if (order.some((b, k) => b !== full[k])){
+        changed = true;
+        let pos = full[0].s;
+        for (const b of order){
+          for (const p of b.ps) move.get(p)[v ? 'x' : 'y'] += pos - b.s;
+          pos += b.e - b.s + kerf;
+        }
+      }
+      for (const b of full) v ? board(b.ps, b.r0, y0, b.r1, y1) : board(b.ps, x0, b.r0, x1, b.r1);
+      return;
+    }
+  };
+  board(placed, 0, 0, st.L, st.S);
+  if (!changed) return null;
+  const moved = placed.map(p => { const m = move.get(p); return {...p, x: p.x + m.x, y: p.y + m.y}; });
+  const np = planCuts(st, moved, kerf, []);
+  return np.cuts.length && np.cuts.every(c => c.m) && np.cost <= plan.cost ? {placed: moved, plan: np} : null;
+}
+
 // 切り方の良さの合計（比べる必要が出たときだけ数える。並べ直したあとで、寸法の決まりを守った回数で比べる）
 function totalCuts(r, kerf){
   if (r.score === undefined) r.score = r.sheets.reduce((t, sh) => t + sheetBest(sh, kerf).plan.cost, 0);
@@ -915,7 +959,11 @@ function solveGroup(types, items, kerf){
   // 選んだ配置の合板は、比べる途中で手間の上限に当たっていても、必ず並べ直しを試す
   repackWork = 0;
   for (const sh of best.sheets) if (sh.best && sh.best.placed === sh.placed) delete sh.best;
-  best.sheets = best.sheets.map(sh => { const b = sheetBest(sh, kerf); return {st: sh.st, placed: b.placed, cuts: b.plan.cuts, bad: b.plan.bad}; });
+  best.sheets = best.sheets.map(sh => {
+    let b = sheetBest(sh, kerf);
+    b = tidySheet(sh.st, b.placed, b.plan, kerf) || b;      // 同じ寸法の帯をまとめる（回数が増えないときだけ）
+    return {st: sh.st, placed: b.placed, cuts: b.plan.cuts, bad: b.plan.bad};
+  });
   best.cuts = best.sheets.reduce((t, sh) => t + sh.cuts.length, 0);
   planCache = new Map(); repackCache = new Map();   // 覚えた切り方・並べ直しは、この厚みの計算が終わったら捨てる
   return best;
@@ -1551,7 +1599,7 @@ async function saveAs({def, ext, mime, desc, title, makeBlob}){
 }
 async function exportFile(){
   const clean = {
-    app: 'KIDORU Ver.1.12',
+    app: 'KIDORU Ver.1.13',
     title: state.title.trim(),
     kerf: state.kerf,
     sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
@@ -1717,8 +1765,8 @@ const badNote = sh => sh.bad && sh.bad.length ? `この合板では、${[...new 
 const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
 
 /* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
-const CREDIT = 'KIDORU Ver.1.12 / by YAGU-LAB';
-const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.12 / by YAGU-LAB</div>';
+const CREDIT = 'KIDORU Ver.1.13 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.13 / by YAGU-LAB</div>';
 function printSheets(res, colors){
   const total = res.groups.reduce((t, g) => t + g.count, 0);
   const pages = total + 1;
