@@ -1,0 +1,21 @@
+# 手元だけに置き、GitHub には送らないもの
+# （公開に必要なのは index.html・manifest.webmanifest・sw.js・icons/ の4つだけ）
+
+# パソコンが自動で作るファイル
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 一時ファイル・控え
+*.log
+*.bak
+*.tmp
+*~
+
+# メモ・説明書の原稿
+*.md
+
+# KIDORU で作ったもの（作品データ・カット依頼書・木取り図の画像）
+*.json
+*.pdf
+/*.png

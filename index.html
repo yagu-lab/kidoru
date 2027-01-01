@@ -1,0 +1,2317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a5a2b">
+<meta name="description" content="合板から部材を無駄なく切り出す「木取り図」を自動で作るツール。必要な合板の枚数、カット線、A4のカット依頼書まで。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'><rect x='1.5' y='1.5' width='31' height='31' rx='7' fill='%23f3e6d0' stroke='%238a5a2b' stroke-width='2'/><path d='M6 9h22M6 15h22M6 21h22M6 27h22' stroke='%23d9c4a2' stroke-width='1.2'/><path d='M19 4.5v25M4.5 17.5h14.5' stroke='%23d6281b' stroke-width='2.4' stroke-dasharray='3 2'/></svg>">
+<!-- ホームページとして公開したときに使う、アプリ用の設定とアイコン（公開用フォルダに入っています） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="KIDORU">
+<title>KIDORU｜合板木取り自動判定システム</title>
+<style>
+:root{
+  --brown:#8a5a2b; --brown-d:#6b4421; --brown-l:#f3e6d0; --bg:#f7f4ef; --line:#e4dccf; --cell:#efe8dc;
+  --text:#2b2620; --muted:#6f6455; --red:#c0392b; --accent:#d08a3a;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  /* 文字の順番：BIZ UDPゴシック（Windows 10以降に標準で入っている、くっきり読みやすい字）→ 游ゴシック UI → ヒラギノ角ゴ（Mac・iPhone）→ メイリオ
+     木取り図・画像・PDFの文字（下の PNG_FONT）も同じ順番にそろえる */
+  font-family:"BIZ UDPGothic","BIZ UDPゴシック","Yu Gothic UI","游ゴシック UI",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","ヒラギノ角ゴ ProN","Meiryo","メイリオ",sans-serif;
+  line-height:1.6;font-size:15px}
+header{background:linear-gradient(135deg,#8a5a2b,#6b4421);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+header h1{margin:0;flex:1 1 240px;display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{width:34px;height:34px;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.25))}
+.brand-text{display:flex;flex-direction:column;line-height:1.1;min-width:0}
+.brand-name{font-size:22px;font-weight:800;letter-spacing:.16em;display:flex;align-items:center;gap:8px}
+.brand-ver{font-size:10px;font-weight:700;letter-spacing:.04em;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:1px 7px;opacity:.9}
+.brand-sub{font-size:11px;font-weight:500;letter-spacing:.12em;opacity:.85;margin-top:3px}
+header .tools{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1000px;margin:0 auto;padding:16px 12px 60px}   /* 中身の幅：木取り図が読みやすく、部材の表がはみ出さない範囲でいちばん狭く */
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;box-shadow:0 1px 2px rgba(80,50,20,.04),0 4px 16px rgba(80,50,20,.04)}
+.card h2{font-size:17px;margin:0 0 4px;display:flex;align-items:center;gap:8px;letter-spacing:.02em}
+.card h2 .no{background:var(--brown);color:#fff;border-radius:50%;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.hint{color:var(--muted);font-size:13px;margin:2px 0 10px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--brown);background:#fff;color:var(--brown-d);padding:7px 12px;min-height:38px}
+button:hover{background:var(--brown-l)}
+button.primary{background:var(--brown);color:#fff;font-weight:bold}
+button.primary:hover{background:var(--brown-d)}
+header button{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.55)}
+header button:hover{background:rgba(255,255,255,.28)}
+button.small{padding:3px 10px;min-height:32px;font-size:13px}
+button.ghost{border-color:var(--line);color:#5d5144}
+button.ghost:hover{border-color:var(--brown);background:#fbf6ee}
+button.danger{color:var(--red);border-color:#e3bcb6}
+
+/* ---- 表（エクセル風） ---- */
+.grid-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+table.grid{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+table.grid.parts{min-width:892px}
+table.grid.sheets{min-width:300px}
+table.grid.parts th:nth-child(2){min-width:150px}
+table.grid.parts th:nth-child(3){width:64px}
+table.grid.parts th:nth-child(4),table.grid.parts th:nth-child(5){width:80px}
+table.grid.parts th:nth-child(6){width:56px}
+th.dircol{width:316px}
+table.grid th.grpcol{width:52px;text-align:center;white-space:normal;line-height:1.25;padding:4px 2px}   /* 中身は記号1つなので、見出しを2行にして狭く */
+th.opcol{width:40px}
+table.grid.parts th.opcol{width:60px}
+table.grid th{position:sticky;top:0;z-index:1;background:#f8f4ed;color:#6f6252;font-size:12px;font-weight:600;text-align:left;
+  padding:7px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--cell);white-space:nowrap}
+table.grid th.num{text-align:right}
+table.grid th:last-child,table.grid td:last-child{border-right:none}
+table.grid td{border-bottom:1px solid var(--cell);border-right:1px solid var(--cell);padding:0;height:40px;vertical-align:middle}
+table.grid tr:last-child td{border-bottom:none}
+table.grid tbody tr:hover td{background:#fffbf5}
+table.grid td input{display:block;width:100%;height:40px;border:0;background:transparent;padding:0 9px;font:inherit;color:inherit;outline:none;border-radius:0}
+table.grid td.num input{text-align:right;font-variant-numeric:tabular-nums}
+table.grid td:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:#fffdf9}
+table.grid td.rn,table.grid th.rn{width:38px;text-align:center;color:#998b76;font-size:12px;background:#faf7f2;padding:0}
+table.grid td.bad{background:#fdecea!important}
+table.grid td.bad input{color:#b3261e;font-weight:600}
+table.grid td.need{background:#fff4d6!important}
+table.grid tr.blank td.rn::before{content:"＋";color:#c9b99f}
+td.ops{width:66px;text-align:center;white-space:nowrap}
+td.ops button{border:0;background:transparent;min-height:0;padding:4px 6px;font-size:14px;color:#8c7d69;border-radius:6px}
+td.ops button:hover{background:#f3ece1;color:var(--brown-d)}
+td.ops button.del:hover{color:var(--red);background:#fbeceb}
+tr.blank td.ops button{visibility:hidden}
+/* 表が空のとき、一番下の空の行に出す入力例（実際の入力と見間違えないよう、ごく薄く） */
+table.grid td input::placeholder{color:#d0c5b5;opacity:1;font-weight:400}
+.tablefoot{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:12px;color:var(--muted)}
+.tablefoot .warn{color:var(--red)}
+.tablefoot .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}
+kbd{font-family:inherit;font-size:11px;background:#fff;border:1px solid #d8cebd;border-bottom-width:2px;border-radius:4px;padding:0 4px}
+
+/* 同じ合板（－・●▲■◆★ から選ぶ） */
+td.grpcell select{display:block;width:100%;height:40px;border:0;background:transparent;font:inherit;font-size:16px;font-weight:700;color:var(--brown-d);
+  text-align:center;text-align-last:center;cursor:pointer;outline:none;padding:0 13px 0 3px;-webkit-appearance:none;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0h8L4 5z' fill='%23a8987f'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 5px center}
+td.grpcell.none select{color:#b3a68f;font-weight:400}
+td.grpcell select option{color:var(--text);font-weight:700}
+
+/* 木目の向き（3択） */
+.seg{display:inline-flex;background:#f1ebe0;border-radius:9px;padding:2px;gap:2px;margin:0 6px}
+.seg button{border:0;background:transparent;min-height:0;padding:6px 8px;border-radius:7px;line-height:1.1;color:#8c7d69;
+  font-size:12px;font-weight:600;white-space:nowrap}
+.seg button:hover:not(.on){color:#5d5144;background:rgba(255,255,255,.6)}
+.seg button.on{background:#fff;color:var(--brown-d);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.14),inset 0 0 0 1.5px var(--brown)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+th .sub{font-weight:400;color:#93846e;margin-left:4px}
+
+.kerf{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kerf input{width:70px;font:inherit;padding:6px 8px;border:1px solid #d6cab6;border-radius:8px;min-height:38px;text-align:right}
+.kerf input:focus{outline:2px solid var(--accent);border-color:transparent}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.bigbtn{font-size:18px;padding:12px 28px;min-height:50px}
+.msg{border-radius:8px;padding:8px 12px;margin:6px 0;font-size:14px}
+.msg.err{background:#fdecea;border:1px solid #f0b5ad;color:#8e2a1f}
+.msg.warn{background:#fff6dd;border:1px solid #ecd48a;color:#6b5311}
+.stalebar{position:sticky;top:8px;z-index:5;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;justify-content:space-between;
+  background:#fff6dd;border:1px solid #ecd48a;border-left:5px solid #d9a521;color:#6b5311;border-radius:10px;padding:8px 10px 8px 12px;margin:0 0 10px;
+  font-size:14px;box-shadow:0 6px 18px rgba(80,60,20,.14);animation:slidein .25s ease-out}
+@keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+#results .card>*{transition:opacity .25s,filter .25s}
+#results.is-stale .card>*{opacity:.45;filter:grayscale(.7)}
+.sheetcard{position:relative}
+#results.is-stale .sheetcard::after{content:"古い図";position:absolute;top:12px;right:12px;background:#b7791f;color:#fff;font-size:12px;font-weight:bold;padding:3px 12px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+#btnCalc.attn{animation:attn 1.8s ease-in-out infinite}
+@keyframes attn{0%,100%{box-shadow:0 0 0 0 rgba(217,165,33,.6)}50%{box-shadow:0 0 0 8px rgba(217,165,33,0)}}
+@media (prefers-reduced-motion:reduce){.stalebar,#btnCalc.attn{animation:none}#btnCalc.attn{outline:3px solid #d9a521}}
+table.sum{width:100%;border-collapse:collapse;font-size:14px}
+table.sum th,table.sum td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.sum th{background:var(--brown-l);font-size:13px}
+.sheetcard h3{margin:0 0 4px;font-size:16px}
+.sheetcard .meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.sheetcard svg.plan{width:100%;height:auto;display:block;border:1px solid var(--line);background:#fff}
+.legend{font-size:13px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px}
+.legend span i{display:inline-block;width:12px;height:12px;border:1px solid #555;vertical-align:-1px;margin-right:4px}
+.sheetcard .btns{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+/* 切る線の表示の切り替え（まとめ）・切らない線を選ぶ（木取り図ごと） */
+.cutsw{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.cutsw label{display:inline-flex;align-items:center;gap:10px;min-height:38px;font-weight:700;color:var(--brown-d);cursor:pointer}
+.cutsw input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:44px;height:26px;margin:0;border-radius:999px;background:#cfc4b3;cursor:pointer;transition:background .2s}
+.cutsw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.cutsw input:checked{background:var(--brown)}
+.cutsw input:checked::after{transform:translateX(18px)}
+.cutsw input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cutsw .hint{flex:1 1 240px;margin:0}
+.sheetcard.editing{border-color:var(--accent);box-shadow:0 0 0 2px rgba(208,138,58,.35)}
+.cutpick{margin-top:10px;padding:12px;border:1px solid #ecd9bd;border-radius:10px;background:#fdf8f0}
+.cutpick .hint{margin:0 0 10px;color:#5d5144}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-width:42px;min-height:42px;padding:0 8px;border-radius:999px;border:2px solid #d6281b;background:#fff;color:#d6281b;font-weight:700;font-size:15px;line-height:1;font-variant-numeric:tabular-nums}
+.chips button[aria-pressed="true"]{border-color:#a89d8e;background:#e9e3d9;color:#8f8475;text-decoration:line-through}
+.chips button.auto{border-style:dashed;border-color:#cfc6b8;color:#b3a898}
+.chips button.hl{box-shadow:0 0 0 4px rgba(255,196,0,.6)}
+.chips button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cutkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12px;color:var(--muted);word-break:auto-phrase}
+.cutkey i{display:inline-block;width:14px;height:14px;margin-right:5px;vertical-align:-3px;border-radius:50%;border:2px solid #d6281b;background:#fff}
+.cutkey i.mine{border-color:#a89d8e;background:#e9e3d9}
+.cutkey i.auto{border:2px dashed #cfc6b8}
+.cutpick .actions{margin-top:12px}
+.cutpick button:disabled{opacity:.45;cursor:default}
+svg.plan .glow{opacity:0;transition:opacity .15s}
+svg.plan .glow.hl{opacity:.6}
+svg.plan.editing [data-cut]{cursor:pointer}
+.grp{color:#6b4421;margin-right:3px}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 10px 18px}
+footer .privacy{margin:0 auto 6px;max-width:976px}   /* 上のカードと同じ幅。パソコンでは1文が1行に収まる */
+footer .privacy .sent{display:inline-block;word-break:auto-phrase;text-wrap:pretty}   /* 狭い画面では、言葉の区切りで折り返す */
+footer .privacy b{color:#5d5144}
+.linkbtn{display:inline-block;border:0;background:none;min-height:0;padding:2px 6px;font:inherit;font-size:12px;color:var(--brown);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkbtn:hover{background:none;color:var(--brown-d)}
+.infodlg{max-width:620px;max-height:calc(100% - 32px);padding:0;overflow:hidden}
+.infodlg[open]{display:flex;flex-direction:column}
+.infodlg form{display:flex;flex-direction:column;flex:1;min-height:0}
+.infodlg .dlg-body{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 6px}
+.infodlg dl{margin:8px 0 0;font-size:14px}
+.infodlg dt{font-weight:700;color:var(--brown-d);margin-top:12px;padding-left:9px;border-left:3px solid var(--accent);line-height:1.3}
+.infodlg dd{margin:4px 0 0 12px;color:#4a4036}
+.infodlg ul{margin:0;padding-left:18px}
+.infodlg li{margin:2px 0}
+.infodlg ul.cmp{list-style:none;padding:0;margin:4px 0 6px}
+.infodlg ul.cmp li{background:#faf6ef;border:1px solid #efe6d7;border-radius:8px;padding:6px 10px;margin:5px 0}
+.appsec{margin:16px 0 4px;padding:12px 14px;background:#faf6ef;border:1px solid #efe6d7;border-radius:12px;font-size:14px}
+.appsec h4{margin:0 0 4px;font-size:15px;color:var(--brown-d)}
+.appsec p{margin:6px 0}
+.devnote{margin:4px 0 0;color:#2f6b2f;font-weight:600;font-size:12.5px}
+.devtabs{display:flex;margin:6px 0 8px}
+.devtabs button{flex:1 1 0;min-width:0;padding:8px 4px;white-space:normal;word-break:auto-phrase;overflow-wrap:anywhere}
+/* 幅の狭いスマホでは、切り替えボタンの文字を少し小さくして3つを枠に収める（それでも入らなければ2行にする） */
+@media (max-width:420px){.devtabs button{font-size:11px;padding:7px 2px;letter-spacing:-.02em}}
+.devpanel{display:none}
+.devpanel.on{display:block}
+/* スマホの案内の最初の文や、計算結果・カット依頼書の文は、言葉の切れ目で折り返し、最後の行が短くなりすぎないようにする
+   （対応していないブラウザでは、ふだんどおり）。.sent は1文ずつのまとまりで、文の切れ目で行が変わる */
+.devpanel[data-dev="ios"]>p:first-child,.devpanel[data-dev="android"]>p:first-child,
+#results .hint,#results .meta,#results .msg,.pp-notes li,.pp-sub,.pp-bad{word-break:auto-phrase;text-wrap:pretty}
+#results .sent{display:inline-block}
+.appsec .steps{margin:6px 0;padding-left:20px}
+.appsec .steps li{margin:4px 0}
+.appsec ul.steps{list-style:none;padding-left:0}
+.appsec ul.steps li{padding:5px 9px;border-radius:8px}
+.appsec ul.steps li.mine{background:#fff;box-shadow:inset 0 0 0 1.5px var(--accent)}
+.appsec .sub{font-size:12.5px;color:var(--muted)}
+.appsec .installbtn{margin:4px 0 2px}
+.tipbox{background:#fff;border:1px solid #e6dccb;border-radius:8px;padding:8px 10px;color:#5d5144}
+.infodlg .dlg-btns{flex:none;margin:0;padding:12px 18px;background:#fff;border-top:1px solid var(--line)}
+footer .credit{margin-top:6px;font-size:11px;letter-spacing:.08em;color:#94866f}
+footer .credit b{color:var(--brown-d);letter-spacing:.14em}
+.hidden{display:none!important}
+
+/* 小窓・お知らせ */
+dialog{border:0;border-radius:14px;padding:18px;max-width:560px;width:calc(100% - 24px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(40,28,15,.35)}
+dialog h3{margin:0 0 6px;font-size:17px}
+dialog .namerow{display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}
+dialog .namerow input{flex:1;min-width:0;font:inherit;font-size:16px;padding:8px 10px;border:1px solid #d6cab6;border-radius:8px;color:var(--text)}
+dialog .namerow input:focus{outline:2px solid var(--accent);border-color:transparent}
+dialog .dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);opacity:0;pointer-events:none;transition:.25s;
+  background:#2b2620;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;display:flex;align-items:center;gap:12px;z-index:50;max-width:calc(100% - 24px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{background:transparent;color:#ffc98a;border:1px solid #ffc98a;min-height:30px;padding:2px 10px;font-size:13px}
+
+/* ---- 入力画面の並び ---- */
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.cardhead h2{margin:0}
+.lead{font-size:13px;color:#5d5144;margin:-2px 0 10px}
+.lead b{color:var(--brown-d)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.presets .lab{font-size:12px;color:var(--muted);margin-right:2px}
+.presets .btns{display:contents}
+.listfoot{display:flex;align-items:flex-start;justify-content:space-between;gap:6px 14px;margin-top:8px}
+.listfoot .tablefoot{flex:1;min-width:0;padding-top:4px}
+.listfoot button{flex:none}
+
+/* 「？ 説明」：押すと補足が吹き出しで開く */
+.help{position:relative;flex:none}
+.help summary{list-style:none;display:inline-flex;align-items:center;gap:5px;cursor:pointer;user-select:none;font-size:12px;font-weight:600;
+  color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 3px;background:#fff;line-height:1.5}
+.help summary::-webkit-details-marker{display:none}
+.help summary .q{width:18px;height:18px;border-radius:50%;background:var(--brown-l);color:var(--brown-d);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
+.help summary:hover,.help[open] summary{border-color:var(--brown);color:var(--brown-d)}
+.help[open] summary .q{background:var(--brown);color:#fff}
+.help summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.helpbody{position:absolute;right:0;top:calc(100% + 6px);z-index:20;width:min(340px,calc(100vw - 32px));background:#fff;border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px rgba(60,40,20,.18);font-size:13px;font-weight:400;color:#4a4036;line-height:1.65;text-align:left;cursor:auto}
+.help.wide .helpbody{width:min(500px,calc(100vw - 32px))}
+.helpbody p{margin:0}
+.helpbody p+p{margin-top:8px}
+.helpbody b{color:var(--brown-d)}
+
+/* ③ 計算の帯 */
+.calcbar h2{margin:0}
+.calcbar .kerf strong{font-size:14px}
+
+/* タブレット・パソコン：③は横長の1行 */
+@media (min-width:761px){
+  .calcbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px;padding:10px 12px 10px 18px}
+  .calcbar .bigbtn{margin-left:auto;font-size:17px;padding:10px 30px;min-height:48px}
+}
+
+/* 合板：横幅に余裕があるときは、表の右に「よく使うサイズ」を置く。
+   見出し「よく使うサイズ：」は表の見出しの行と、4つのボタンは表の1行目（空の行）と同じ高さにそろえる */
+@media (min-width:940px){
+  .sheetarea{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,auto);gap:0 18px;align-items:start}
+  .sheetarea .presets{order:2;display:grid;grid-template-rows:35px auto;align-items:center;gap:0;margin:1px 0 0}
+  .sheetarea .presets .lab{padding-top:1px}
+  .sheetarea .presets .btns{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;align-items:center}
+  .sheetarea .presets button{white-space:nowrap}
+}
+
+/* ---- タブレット・スマホ（狭い画面） ---- */
+@media (max-width:760px){
+  main{padding:12px 8px 60px}
+  .card{padding:14px 12px}
+  .pc-only{display:none}
+  /* 合板の表は列が少ないので、表のまま画面幅に合わせる */
+  table.grid.sheets{min-width:0}
+  table.grid.sheets th{padding:7px 6px}
+  table.grid.sheets th .sub{display:none}
+  /* 部材の表は「1部材＝1枚のカード」に切り替える */
+  .grid-wrap.parts-wrap{border:0;background:transparent;overflow:visible;border-radius:0}
+  table.grid.parts{min-width:0}
+  table.grid.parts thead{display:none}
+  table.grid.parts tbody{display:flex;flex-direction:column;gap:10px}
+  table.grid.parts tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;background:#fff;
+    border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;box-shadow:0 1px 3px rgba(80,50,20,.06);
+    grid-template-areas:"rn rn rn ops" "name name name grp" "t a b q" "dir dir dir dir"}
+  table.grid.parts tr.blank{border-style:dashed;background:#fdfbf7}
+  table.grid.parts td{display:block;border:0;height:auto;background:transparent!important;box-shadow:none!important;padding:0}
+  table.grid.parts td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin:0 0 2px 2px}
+  table.grid.parts td input{height:42px;border:1px solid #ddd2c0;border-radius:8px;background:#fff;padding:0 8px}
+  table.grid.parts td input:focus{outline:2px solid var(--accent);border-color:transparent}
+  table.grid.parts td.bad input{background:#fdecea}
+  table.grid.parts td.need input{background:#fff4d6}
+  table.grid.parts td.rn{grid-area:rn;width:auto;text-align:left;font-size:12px;font-weight:700;color:var(--brown-d);align-self:center}
+  table.grid.parts td.rn:not(:empty)::before{content:"部材 "}
+  table.grid.parts tr.blank td.rn::before{content:"＋ 新しい部材（入力すると追加されます）";font-weight:400;color:var(--muted)}
+  table.grid.parts td.ops{grid-area:ops;width:auto;text-align:right}
+  table.grid.parts td.ops button{font-size:16px;padding:4px 8px}
+  table.grid.parts td:nth-child(2){grid-area:name}
+  table.grid.parts td:nth-child(3){grid-area:t}
+  table.grid.parts td:nth-child(4){grid-area:a}
+  table.grid.parts td:nth-child(5){grid-area:b}
+  table.grid.parts td:nth-child(6){grid-area:q}
+  table.grid.parts td.dircell{grid-area:dir}
+  table.grid.parts td.grpcell{grid-area:grp}
+  table.grid.parts td.grpcell select{height:42px;border:1px solid #ddd2c0;border-radius:8px;background-color:#fff}
+  table.grid.parts td.grpcell select:focus{outline:2px solid var(--accent);border-color:transparent}
+  table.grid.parts .seg{display:flex;margin:0}
+  table.grid.parts .seg button{flex:1;padding:10px 2px;font-size:11.5px;letter-spacing:-.02em}
+  table.grid.parts .seg button[data-d="free"]{flex:.6}
+}
+@media (max-width:760px){
+  .calcbar .kerf{margin:10px 0 12px}
+}
+@media (max-width:640px){
+  table.grid td input,.kerf input{font-size:16px}
+  .bigbtn{width:100%}
+}
+.endbar{padding:12px 16px}
+.projbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:12px 16px}
+.projbar label{font-weight:700;font-size:15px;color:var(--brown-d)}
+.projbar input{flex:0 1 320px;min-width:0;font:inherit;font-size:16px;font-weight:600;padding:7px 12px;border:1px solid #d6cab6;border-radius:8px;min-height:40px}
+.projbar input:focus{outline:2px solid var(--accent);border-color:transparent}
+.projbar input::placeholder{color:#c4b7a3;font-weight:400}
+.projbar .help{margin-left:auto}
+.sheetno{display:inline-block;background:var(--brown);color:#fff;border-radius:6px;padding:0 7px;margin-right:8px;font-size:13px;vertical-align:1px;font-variant-numeric:tabular-nums}
+.endbar .actions{margin-top:0}
+
+/* ---- A4のカット依頼書（印刷するときだけ表示）---- */
+#printArea{display:none}
+@media print{
+  @page{size:A4 landscape;margin:9mm 10mm}
+  .pp{position:relative;min-height:186mm;padding-bottom:5mm}
+  .pp-credit{position:absolute;right:0;bottom:0;font-size:7pt;letter-spacing:.08em;color:#999}
+  .pp-credit b{color:#666;letter-spacing:.14em}
+  .pp-head .sheetno{background:none;color:#8a5a2b;border:1pt solid #8a5a2b;padding:0 1.5mm}
+  header,footer,main>:not(#results),#toast,dialog,#results>:not(#printArea){display:none!important}
+  html,body{background:#fff;font-size:10pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main{max-width:none;padding:0;margin:0}
+  #printArea{display:block}
+  .pp{break-after:page;page-break-after:always}
+  .pp:last-child{break-after:auto;page-break-after:auto}
+  .pp-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5pt solid #333;padding-bottom:1.5mm;margin-bottom:2.5mm;font-size:11pt}
+  .pp-head span{font-size:8.5pt;color:#555}
+  .pp-title{font-size:20pt;margin:1mm 0 3mm;letter-spacing:.08em}
+  .pp-title small{font-size:12pt;color:#555;letter-spacing:.05em;margin-left:4mm;font-weight:600}
+  .pp-who{display:flex;gap:6mm;margin-bottom:4mm}
+  .pp-who span{flex:1;border-bottom:.6pt solid #333;padding:4mm 0 .5mm;font-size:9pt;color:#555}
+  .pp-cols{display:grid;grid-template-columns:2fr 3fr;gap:7mm;align-items:start}
+  .pp h2{font-size:11pt;margin:0 0 1.5mm;border-left:3pt solid #8a5a2b;padding-left:2mm}
+  .pp-t{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:4mm}
+  .pp-t th,.pp-t td{border:.5pt solid #999;padding:1.2mm 2mm;text-align:left}
+  .pp-t th{background:#efe6d6;font-size:8.5pt}
+  .pp-t .r{text-align:right}
+  .pp-t .c{text-align:center}
+  .pp-t tr{break-inside:avoid}
+  .pp-t .tot td{background:#faf6ef}
+  .pp-notes{margin:0;padding-left:5mm;font-size:9pt}
+  .sw{display:inline-block;width:3mm;height:3mm;border:.5pt solid #555;margin-right:1.5mm;vertical-align:-.3mm}
+  .pp-sub{font-size:9.5pt;margin-bottom:1.5mm}
+  .pp-svg svg.plan{width:100%;height:100%;display:block;border:none}
+  .pp-items{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2mm 5mm;margin-top:2mm;font-size:9pt}
+  .pp-item{display:flex;align-items:center;gap:1.5mm;border-bottom:.4pt dotted #999;padding-bottom:.6mm;break-inside:avoid}
+  .pp-item .ck{width:3.2mm;height:3.2mm;border:.6pt solid #333;flex:none}
+  .pp-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pp-item .sz{color:#1d3f8f;font-weight:700;white-space:nowrap}
+  .pp-bad{margin-top:2mm;font-size:9pt;border:.6pt solid #b7791f;background:#fff6dd;color:#6b5311;padding:1.5mm 2.5mm}
+  .pp-stale{display:none;border:1pt solid #b7791f;background:#fff6dd;color:#6b5311;padding:2mm 3mm;margin-bottom:2mm;font-weight:700}
+  #results.is-stale .pp-stale{display:block}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>
+    <svg class="brand-mark" viewBox="0 0 34 34" aria-hidden="true"><rect x="1.5" y="1.5" width="31" height="31" rx="7" fill="#f3e6d0"/><path d="M6 9h22M6 15h22M6 21h22M6 27h22" stroke="#d9c4a2" stroke-width="1.2"/><path d="M19 4.5v25M4.5 17.5h14.5" stroke="#d6281b" stroke-width="2" stroke-dasharray="3 2"/></svg>
+    <span class="brand-text"><span class="brand-name">KIDORU<span class="brand-ver">Ver.1.14</span></span><span class="brand-sub">合板木取り自動判定システム</span></span>
+  </h1>
+  <div class="tools">
+    <button id="btnExport" type="button">💾 ファイルに保存</button>
+    <button id="btnImport" type="button">📂 ファイルを読み込む</button>
+    <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+  </div>
+</header>
+
+<main>
+  <section class="card input projbar">
+    <label for="title">作品名</label>
+    <input id="title" type="text" autocomplete="off" maxlength="40" placeholder="例：本棚、作業台">
+    <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+      <div class="helpbody"><p>※入力した作品名は、保存するときのファイル名や、印刷・PDFのタイトルに使われます（空欄のままでもかまいません）。</p></div>
+    </details>
+  </section>
+
+  <section class="card input">
+    <div class="cardhead">
+      <h2><span class="no">1</span>使う合板を登録する</h2>
+      <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+        <div class="helpbody"><p>お店で買う（または手持ちの）合板のサイズです。<b>木目は長辺の方向</b>として計算します。同じ厚みで複数のサイズを入れると、無駄の少ない組み合わせを自動で選びます。</p></div>
+      </details>
+    </div>
+    <p class="lead"><b>木目は長辺の方向</b>として計算します。</p>
+    <div class="sheetarea">
+      <div class="presets">
+        <span class="lab">よく使うサイズ：</span>
+        <span class="btns">
+          <button class="small ghost" type="button" data-preset="910,1820">サブロク 910×1820</button>
+          <button class="small ghost" type="button" data-preset="1220,2440">シハチ 1220×2440</button>
+          <button class="small ghost" type="button" data-preset="600,900">600×900</button>
+          <button class="small ghost" type="button" data-preset="450,900">450×900</button>
+        </span>
+      </div>
+      <div class="grid-wrap">
+        <table class="grid sheets">
+          <thead><tr><th class="rn">#</th><th class="num">厚み(mm)</th><th class="num" title="木目が走る方向の辺です">長辺(mm)<span class="sub">＝木目</span></th><th class="num">短辺(mm)</th><th class="opcol"></th></tr></thead>
+          <tbody id="sheetRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="listfoot">
+      <div class="tablefoot"><span id="sheetCount"></span><span id="sheetWarn" class="warn"></span></div>
+      <button type="button" class="small danger" data-clear="sheet">合板をすべて消す</button>
+    </div>
+  </section>
+  <section class="card input">
+    <div class="cardhead">
+      <h2><span class="no">2</span>切り出したい部材を入力する</h2>
+      <details class="help wide"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+        <div class="helpbody">
+          <p>辺A・辺Bはどちらに大きい数字を入れてもかまいません。厚みが同じ合板から切り出します。</p>
+          <p><b>木目の向き</b>：合板の長辺（＝木目の方向）に、部材の<b>辺A</b>と<b>辺B</b>のどちらを沿わせるかを選びます。「自由」は回転してもよい部材です（材料をいちばん節約できます）。</p>
+          <p><b>同じ合板</b>：扉や引き出しの前板など、<b>色や木目をそろえたい部材</b>に、同じ記号（●▲■◆★）を選びます。同じ記号の部材は、必ず同じ1枚の合板から切り出します。記号が違う部材や「－」の部材は、同じ合板に載ることも、別の合板になることもあります。</p>
+          <p class="pc-only"><kbd>Tab</kbd> 右のセルへ　<kbd>Enter</kbd> 下の行へ　エクセルでコピーした表は、セルを選んで <kbd>Ctrl</kbd>+<kbd>V</kbd>（Macは <kbd>⌘</kbd>+<kbd>V</kbd>）でそのまま貼り付けられます。「同じ合板」は数字キーでも選べ（1＝●、2＝▲、3＝■、4＝◆、5＝★）、エクセルの7列目に同じ数字を入れて貼り付けることもできます</p>
+        </div>
+      </details>
+    </div>
+    <div class="grid-wrap parts-wrap">
+      <table class="grid parts">
+        <thead><tr><th class="rn">#</th><th>部材名</th><th class="num">厚み(mm)</th><th class="num">辺A(mm)</th><th class="num">辺B(mm)</th><th class="num">枚数</th><th class="dircol" title="合板の長辺（木目の方向）に、部材のどの辺を沿わせるか">木目の向き<span class="sub">※木目＝合板の長辺方向</span></th><th class="grpcol" title="同じ記号の部材は、同じ1枚の合板から切り出します（色や木目をそろえたい部材に）">同じ<br>合板</th><th class="opcol"></th></tr></thead>
+        <tbody id="partRows"></tbody>
+      </table>
+    </div>
+    <div class="listfoot">
+      <div class="tablefoot"><span id="partCount"></span><span id="partWarn" class="warn"></span></div>
+      <button type="button" class="small danger" data-clear="part">部材をすべて消す</button>
+    </div>
+  </section>
+
+  <!-- ③ ②のすぐ下に置く、刃幅と計算ボタンのカード -->
+  <section class="card input calcbar">
+    <h2><span class="no">3</span>カット設定と計算</h2>
+    <div class="kerf">
+      <strong>刃幅（チップソー）</strong>
+      <input id="kerf" type="text" inputmode="decimal" value="3"> mm
+      <details class="help"><summary title="説明を見る"><span class="q" aria-hidden="true">?</span>説明</summary>
+        <div class="helpbody"><p>パネルソーや丸鋸で1回切るごとに、刃の厚みの分だけ材料が削れて無くなります。お使いの刃に合わせて変更してください。</p><p>切る位置は、切った端から部材の寸法を測って決めます。刃幅の誤差は端材の側に出るので、部材は寸法どおりに仕上がります。</p></div>
+      </details>
+    </div>
+    <button type="button" id="btnCalc" class="primary bigbtn">▶ 木取りを計算する</button>
+  </section>
+
+  <div id="results"></div>
+</main>
+<footer>
+  <p class="privacy"><span class="sent">入力した内容はインターネットに送らず、<b>お使いの端末の中にだけ</b>覚えておくので、次に開いたときも続きから始められます。</span><span class="sent">別の端末で使うときや大切なデータは、「💾 ファイルに保存」で残しておくと安心です。</span></p>
+  <a class="linkbtn" href="https://yagu-lab.com/kidoru-manual/" target="_blank" rel="noopener">📖 使い方</a>
+  <button type="button" class="linkbtn" id="btnData">🔒 データについて</button>
+  <button type="button" class="linkbtn" id="btnApp">📲 アプリとして使う</button>
+  <div class="credit"><b>KIDORU</b> Ver.1.14 ・ by YAGU-LAB</div>
+</footer>
+
+<!-- 保存するファイル名を決める小窓 -->
+<dialog id="nameDlg">
+  <form method="dialog">
+    <h3 id="nameTitle">ファイルに保存</h3>
+    <p class="hint" style="margin:0 0 8px">保存するファイルの名前を入力してください（例：本棚用_木取り）。</p>
+    <div class="namerow"><input id="nameIn" type="text" autocomplete="off"><span id="nameExt">.json</span></div>
+    <p class="hint" id="nameNote" style="margin:8px 0 0"></p>
+    <div class="dlg-btns">
+      <button type="submit" value="cancel" class="ghost">やめる</button>
+      <button type="submit" value="ok" class="primary">保存する</button>
+    </div>
+  </form>
+</dialog>
+<!-- 「データについて」の説明 -->
+<dialog id="dataDlg" class="infodlg" aria-labelledby="dataTitle">
+  <form method="dialog">
+    <!-- スクロールするのは説明の部分だけ。下のボタンは小窓の下端に固定 -->
+    <div class="dlg-body">
+      <h3 id="dataTitle">🔒 データについて</h3>
+      <dl>
+        <dt>次に開いたとき、前回の続きから始められるのは？</dt>
+        <dd>入力した作品名・刃幅・合板と部材のリストを、端末の中にメモとして覚えておくからです。覚えているのは文字だけです。</dd>
+        <dt>どのくらいの量？</dt>
+        <dd>ほんの数KB（スマホの写真1枚の、およそ千分の一）です。同じメモを書き直すので、使い続けても増えません。</dd>
+        <dt>入力した内容は、インターネットに送られるの？</dt>
+        <dd><b>いいえ、送りません。</b>計算や図の作成も含めて、すべて端末の中だけで行っています。</dd>
+        <dt>何か送っているものはある？</dt>
+        <dd>KIDORUが使われた回数を数えるために、開いた日時や端末の種類などの情報だけを送っています。だれの端末かは分かりません。</dd>
+        <dt>「💾 ファイルに保存」との違いは？</dt>
+        <dd><ul class="cmp">
+          <li><b>メモ</b>は、<b>作業台に置きっぱなしの描きかけ</b>です。最新の1つだけが自動で残り、ほかの端末には持ち出せません。</li>
+          <li><b>ファイル保存</b>は、<b>名前を付けて棚にしまった図面</b>です。作品ごとにいくつでも残せて、別の端末へも持ち運べます。</li>
+        </ul>
+        大切な作品は「💾 ファイルに保存」しておきましょう。別の端末では「📂 ファイルを読み込む」で開けます。</dd>
+      </dl>
+
+      <section id="appSec" class="appsec">
+        <h4>📲 アプリとして使う</h4>
+        <p class="devnote" id="devNote" hidden>✅ アプリとして追加したKIDORUで開いています。</p>
+        <div class="seg devtabs" role="tablist" aria-label="端末の種類">
+          <button type="button" role="tab" data-dev="pc">パソコン</button>
+          <button type="button" role="tab" data-dev="ios">iPhone・iPad</button>
+          <button type="button" role="tab" data-dev="android">Android<wbr>スマホ</button>
+        </div>
+        <div class="devpanel" data-dev="pc" role="tabpanel">
+          <p>アプリとして追加すると、デスクトップやタスクバー・Dockから1クリックで、専用の画面で開けます。エクセルと並べて作業しやすく、ネットにつながっていなくても開けます。</p>
+          <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+          <ul class="steps">
+            <li data-br="chromium"><b>Chrome・Edge</b>：アドレス欄の右端の「インストール」のマーク（画面に矢印の形）をクリックし、「インストール」を押します。マークが無いときは、右上のメニュー（︙ や …）から「アプリとしてインストール」に近い項目を選びます。</li>
+            <li data-br="safari"><b>Mac の Safari</b>：「ファイル」メニューから「Dockに追加」を選びます。</li>
+            <li data-br="firefox"><b>Firefox</b>：アプリとしての追加はできません。ブックマークして使うか、Chrome・Edge でお試しください。</li>
+          </ul>
+          <p class="tipbox">💡 追加したあとは、KIDORUのアイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <div class="devpanel" data-dev="ios" role="tabpanel">
+          <p>入力や印刷は、パソコンの方がずっと使いやすいです。iPhone・iPadでも、すべての機能が使えます。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <ol class="steps">
+            <li>Safari でこのページを開きます。</li>
+            <li>画面下（iPadは右上）の<b>共有ボタン</b>（四角から上向きの矢印のマーク）を押します。見当たらないときは、「…」のボタンを押すと出てきます。</li>
+            <li>「<b>ホーム画面に追加</b>」を選び、右上の「追加」を押します。</li>
+            <li>次からは、ホーム画面のKIDORUアイコンから開きます。</li>
+          </ol>
+          <p class="tipbox">💡 アイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <div class="devpanel" data-dev="android" role="tabpanel">
+          <p>入力や印刷は、パソコンの方がずっと使いやすいです。Androidスマホでも、すべての機能が使えます。<b>ホーム画面に追加して、アイコンから開く</b>のが基本で、電波が届かない場所でも使えます。</p>
+          <button type="button" class="primary small installbtn" data-install hidden>📲 今すぐインストール</button>
+          <ol class="steps">
+            <li>Chrome でこのページを開きます。</li>
+            <li>右上のメニュー（︙）を押します。</li>
+            <li>「<b>アプリをインストール</b>」または「<b>ホーム画面に追加</b>」を選び、「インストール」（または「追加」）を押します。</li>
+            <li>次からは、ホーム画面のKIDORUアイコンから開きます。</li>
+          </ol>
+          <p class="tipbox">💡 アイコンから開けば、いつでも前回の続きから始められます。</p>
+        </div>
+        <p class="sub">電波がない場所でも開けるよう、KIDORU本体（数百KB）を端末に控えています。新しい版が出ると自動で入れ替わり、アプリを削除すると消えます。</p>
+      </section>
+
+      <dl>
+        <dt>覚えた内容を消したいときは？</dt>
+        <dd>作業台を片づけるように、下の「覚えた内容を消す」でメモを消せます。棚にしまった「💾 ファイルに保存」のファイルは消えません。ブラウザのサイトデータを消したときや、アプリを削除したときにも消えます。</dd>
+      </dl>
+    </div>
+    <div class="dlg-btns">
+      <button type="button" class="danger" id="btnWipe">覚えた内容を消す</button>
+      <span style="flex:1"></span>
+      <button type="submit" value="close" class="primary" autofocus>閉じる</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script>
+//==LOGIC==
+'use strict';
+const EPS = 1e-6;
+
+/* ---------- 入力値の読み取り ---------- */
+function normStr(v){
+  return String(v == null ? '' : v).trim()
+    .replace(/[！-～]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+    .replace(/　/g, ' ').replace(/。/g, '.').replace(/,/g, '').replace(/\s*mm$/i, '');
+}
+function num(v){               // 正の数ならその値、そうでなければ NaN
+  const s = normStr(v);
+  if (!/^\d+(\.\d+)?$/.test(s)) return NaN;
+  const n = parseFloat(s);
+  return n > 0 ? n : NaN;
+}
+function isBlank(v){ return normStr(v) === ''; }
+function fmt(n){ return String(Math.round(n * 100) / 100); }
+
+/* ---------- 木取り計算 ---------- */
+const SPLITS = ['H', 'V', 'L', 'S'];
+// 「同じ合板」の組の記号（同じ記号の部材は、同じ1枚の合板から切り出す）
+const GROUPS = ['●', '▲', '■', '◆', '★'];
+const FITS = ['S', 'A'];
+
+// 置き方の候補 [合板の長辺方向の長さ, 短辺方向の長さ]
+function makeOri(a, b, dir){
+  if (dir === 'A') return [[a, b]];
+  if (dir === 'B') return [[b, a]];
+  return Math.abs(a - b) < EPS ? [[a, b]] : [[a, b], [b, a]];
+}
+
+function fitsSheet(it, st){
+  return it.ori.some(o => o[0] <= st.L + EPS && o[1] <= st.S + EPS);
+}
+
+// 「同じ合板」の組が、合板1枚に収まる置き方（組の記号・合板・切り方ごとに、収まった並べ順を1つ覚えておく）
+let groupFit = new Map();
+const groupKey = (g, st, split, fit) => `${g}|${st.id}|${split}|${fit}`;
+
+// 1枚の合板に、並んだ順に部材を置いていく（端から端までの直線カットだけで分けられる配置）
+// cuts は置きながら決めた切り方（部材がとても多い図で、下の planCuts が調べきれないときだけ使う）
+// 「同じ合板」の組（it.g）の部材は、組の全部が置けるときだけ置く（1つでも置けなければ、組ごと次の合板へ回す）
+function packSheet(st, items, kerf, split, fit){
+  let free = [{x: 0, y: 0, w: st.L, h: st.S}];
+  const placed = [], cuts = [], rem = [], tried = new Set();
+  for (const it of items){
+    if (!it.g){ if (!put(it)) rem.push(it); continue; }
+    if (tried.has(it.g)) continue;
+    tried.add(it.g);
+    const members = items.filter(x => x.g === it.g);
+    let ok = false;
+    for (const ord of [members, groupFit.get(groupKey(it.g, st, split, fit))]){
+      if (!ord) continue;
+      const f0 = free.slice(), p0 = placed.length, c0 = cuts.length;
+      if (ord.every(put)){ ok = true; break; }
+      free = f0; placed.length = p0; cuts.length = c0;     // 置けなかったので、組を置く前に戻す
+    }
+    if (!ok) rem.push(...members);
+  }
+  return {placed, cuts, rem};
+
+  function put(it){
+    let best = null;
+    for (let i = 0; i < free.length; i++){
+      const F = free[i];
+      for (const o of it.ori){
+        const pw = o[0], ph = o[1];
+        if (pw > F.w + EPS || ph > F.h + EPS) continue;
+        const s1 = fit === 'A' ? F.w * F.h - pw * ph : Math.min(F.w - pw, F.h - ph);
+        const s2 = fit === 'A' ? Math.min(F.w - pw, F.h - ph) : Math.max(F.w - pw, F.h - ph);
+        if (!best || s1 < best.s1 - EPS || (Math.abs(s1 - best.s1) <= EPS && s2 < best.s2 - EPS)){
+          best = {i, pw, ph, s1, s2};
+        }
+      }
+    }
+    if (!best) return false;
+    const F = free.splice(best.i, 1)[0];
+    const pw = best.pw, ph = best.ph;
+    const remW = F.w - pw, remH = F.h - ph;
+    placed.push({x: F.x, y: F.y, w: pw, h: ph, it});
+    let hFirst;
+    if (split === 'H') hFirst = true;
+    else if (split === 'V') hFirst = false;
+    else if (split === 'L') hFirst = remH >= remW;
+    else hFirst = remH < remW;
+    const cutH = () => {      // 左右方向のカット
+      if (remH <= EPS) return;
+      cuts.push({o: 'h', pos: F.y + ph, from: F.x, to: F.x + (hFirst ? F.w : pw)});
+      if (remH - kerf > EPS) free.push({x: F.x, y: F.y + ph + kerf, w: hFirst ? F.w : pw, h: remH - kerf});
+    };
+    const cutV = () => {      // 上下方向のカット
+      if (remW <= EPS) return;
+      cuts.push({o: 'v', pos: F.x + pw, from: F.y, to: F.y + (hFirst ? ph : F.h)});
+      if (remW - kerf > EPS) free.push({x: F.x + pw + kerf, y: F.y, w: remW - kerf, h: hFirst ? ph : F.h});
+    };
+    if (hFirst){ cutH(); cutV(); } else { cutV(); cutH(); }
+    return true;
+  }
+}
+
+/* ---- 切る順番とカット回数：配置が決まった図を、直線カットで切り分ける ----
+   板（はじめは合板1枚）を、部材をまたがない縦・横の直線カットで2つに分け、分けた板をまた分けていく。
+   【寸法の決まり】切る位置は、いま手元にある板の本当の端（合板の端か、前に切った端）から測る。
+     1回のカットで寸法が決まるのは、測った側の板だけ。反対側の板は「残り」で、実際の刃幅の差（誤差）がそこにたまる。
+     部材の寸法は、測って決まるか、合板のもとの寸法でなければならない。部材の寸法が「残り」で決まってしまう切り方
+     （例：部材＋刃幅＋部材… の足し算の位置で先に切り、最後の部材が残りになる）は「決まりに合わない切り方」として数える。
+     誤差は、端材の側に逃がす。
+   【選び方】決まりに合わない部材の数がいちばん少ない切り方の中で、カット回数がいちばん少ないものを選ぶ
+     （回数より、正しい寸法で切れることを優先。合わない部材1つ＝カット PLAN_BAD 回分として比べる）。
+     ふつうは0にできる。端材のまったく無い列（部材だけで合板の幅がぴったり埋まる列）などでは、0にできないことがある。
+   ・部材がちょうど1つで寸法も同じ板、部材のない板（端材）は、それ以上切らない（0回）
+   ・刃幅は、部材の右側・下側（または次の部材の手前）に取る。置くときの計算と同じ
+   部材と部材のすき間のどこで切っても分かれ方は同じなので、試すのはすき間の両端だけでよい。
+   すべての分け方と、どちらの端から測るかを試す。同じ板を何度も調べないよう、板ごとに結果を覚えておく。
+   部材がk個の板は、少なくとも k-1 回切る必要がある。これより良くならない分け方は調べない */
+const PLAN_LIMIT = 2000000;         // 調べる手間の上限（部材がとても多い図でも計算が止まらないように）
+const PLAN_BAD = 1000;              // 決まりに合わない部材1つの重さ（カット回数よりずっと重く）
+const PLAN_ZERO = {n: 0, cost: 0, bad: []};
+const PLAN_GIVE_UP = {};
+const key6 = v => Math.round(v * 1000);
+const leastCuts = k => k > 1 ? k - 1 : k;     // 部材がk個の板の、少なくとも必要な回数（部材1つの板は、ぴったりでなければ1回）
+function planCuts(st, placed, kerf, fallback){
+  const memo = new Map();
+  let work = 0;
+  // 板の横幅（縦幅）いっぱいに広がる部材があるか。無ければ、その向きの寸法が測ったものかどうかは関係ない
+  // （その向きで部材を切り離すときに、新しく測り直すため）
+  const spanW = (ps, x0, x1) => ps.some(p => p.x <= x0 + EPS && p.x + p.w >= x1 - EPS);
+  const spanH = (ps, y0, y1) => ps.some(p => p.y <= y0 + EPS && p.y + p.h >= y1 - EPS);
+  // wE・hE：この板の横幅・縦幅が、測って決まった寸法か（false なら「残り」で、誤差を含む）
+  function solve(x0, y0, x1, y1, ps, wE, hE){
+    const k = ps.length;
+    if (!k) return PLAN_ZERO;
+    wE = wE || !spanW(ps, x0, x1);         // 関係ないときは「測った」とみなして、同じ板を二重に調べないようにする
+    hE = hE || !spanH(ps, y0, y1);
+    if (k === 1){
+      const p = ps[0];
+      if (p.x <= x0 + EPS && p.y <= y0 + EPS && p.x + p.w >= x1 - EPS && p.y + p.h >= y1 - EPS)
+        return wE && hE ? PLAN_ZERO : {n: 0, cost: PLAN_BAD, bad: [p]};   // 部材の寸法が「残り」で決まってしまった
+    }
+    const key = key6(x0) + ',' + key6(y0) + ',' + key6(x1) + ',' + key6(y1) + (wE ? 'W' : '') + (hE ? 'H' : '');
+    const hit = memo.get(key);
+    if (hit) return hit;
+    work += k;
+    if (work > PLAN_LIMIT) throw PLAN_GIVE_UP;
+    // 切れる位置の候補 {v:縦の線か, c:刃が通る位置, pos:線を描く位置, i:手前の板に入る部材の数, scrap:端材だけを落とすときの面積}
+    const cand = [];
+    const sorted = {};
+    for (const v of [true, false]){
+      const lo = v ? x0 : y0, hi = v ? x1 : y1, span = v ? y1 - y0 : x1 - x0;
+      const ss = ps.slice().sort(v ? (p, q) => p.x - q.x : (p, q) => p.y - q.y);
+      sorted[v] = ss;
+      let reach = lo;                            // ここまでに並んだ部材の、いちばん奥の端
+      for (let i = 0; i <= k; i++){
+        const next = i < k ? (v ? ss[i].x : ss[i].y) : hi;
+        if (i === 0){
+          if (next > lo + EPS) cand.push({v, c: next - kerf, pos: next, i: 0, scrap: (next - lo) * span});   // 手前の端材を落とす
+        } else if (i === k){
+          if (hi > reach + EPS) cand.push({v, c: reach, pos: reach, i: k, scrap: (hi - reach) * span});      // 奥の端材を落とす
+        } else if (next >= reach + kerf - EPS){                                                         // 部材と部材のすき間
+          cand.push({v, c: reach, pos: reach, i, scrap: -1});
+          if (next - kerf > reach + EPS) cand.push({v, c: next - kerf, pos: next, i, scrap: -1});
+        }
+        if (i < k) reach = Math.max(reach, v ? ss[i].x + ss[i].w : ss[i].y + ss[i].h);
+      }
+    }
+    // 回数が同じなら、端材だけを落とすカット（落とす端材が大きいもの）を先にする
+    cand.sort((p, q) => q.scrap - p.scrap);
+    const least = leastCuts(k);
+    let best = null;
+    for (const cd of cand){
+      if (best && 1 + leastCuts(cd.i) + leastCuts(k - cd.i) >= best.cost) continue;
+      const ss = sorted[cd.v], A = ss.slice(0, cd.i), B = ss.slice(cd.i), c = cd.c, v = cd.v;
+      // どちらの端から測るか（測った側の板の寸法が決まる）。片側が端材だけなら、部材のある側を測る。
+      // 測ったかどうかが関係するのが片側だけなら、その側を測る（両側とも関係するときだけ、両方を試す）
+      const needA = v ? spanW(A, x0, c) : spanH(A, y0, c), needB = v ? spanW(B, c + kerf, x1) : spanH(B, c + kerf, y1);
+      const sides = !A.length ? [false] : !B.length ? [true] : needA && needB ? [true, false] : [!needB];
+      for (const nearSide of sides){
+        const ra = v ? solve(x0, y0, c, y1, A, nearSide, hE) : solve(x0, y0, x1, c, A, wE, nearSide);
+        const rb = v ? solve(c + kerf, y0, x1, y1, B, !nearSide, hE) : solve(x0, c + kerf, x1, y1, B, wE, !nearSide);
+        const cost = 1 + ra.cost + rb.cost;
+        if (!best || cost < best.cost){
+          // m：どの端から何mm測って切るか（測った側の板の幅・高さ）
+          const m = {edge: v ? (nearSide ? '左' : '右') : (nearSide ? '上' : '下'), d: nearSide ? c - (v ? x0 : y0) : (v ? x1 : y1) - (c + kerf)};
+          best = {n: 1 + ra.n + rb.n, cost, bad: ra.bad.concat(rb.bad),
+            cut: {o: v ? 'v' : 'h', pos: cd.pos, from: v ? y0 : x0, to: v ? y1 : x1, m}, kids: [ra, rb], x0, y0};
+        }
+      }
+      if (best && best.cost <= least) break;
+    }
+    best = best || {n: Infinity, cost: Infinity, bad: []};
+    memo.set(key, best);
+    return best;
+  }
+  let root;
+  try { root = solve(0, 0, st.L, st.S, placed, true, true); } catch (e){ if (e !== PLAN_GIVE_UP) throw e; }
+  if (!root || root.n === Infinity) return {n: fallback.length, cost: fallback.length, bad: [], cuts: flatOrder(st, fallback, kerf)};
+  return {n: root.n, cost: root.cost, bad: root.bad, cuts: cutOrder(root)};
+}
+
+/* 切る順番（丸い番号）：人が手に持った板を、1枚ずつ切り終えてから次の板に移る順番にする。
+   ① いま手元にある板を、同じ向きで端から端まで通る線（端材を落とす線も含む）で、続けて分ける。
+      順番は、左から右（上から下）。ただし、ある線の寸法を測る端がほかの線の切り口のときは、その線を先に切る
+      （切り方の組み立てで、先に分けた線を先に切る）
+   ② 分かれた板を、左の板から（上の板から）1枚ずつ、①②を繰り返して仕上げる。端材だけの板は切らないので飛ばす
+   線の位置・本数・測る端は変えない（番号の順番だけを決める） */
+function cutOrder(root){
+  const out = [];
+  const board = node => {
+    const o = node.cut.o, pieces = [];
+    let open = [node];          // 今すぐ切れる線（先に分けるべき線を、もう切り終えたもの）
+    while (open.length){
+      open.sort((p, q) => p.cut.pos - q.cut.pos);
+      const nd = open.shift();
+      out.push(nd.cut);
+      for (const kid of nd.kids) if (kid.n) (kid.cut.o === o ? open : pieces).push(kid);
+    }
+    pieces.sort(o === 'v' ? (p, q) => p.x0 - q.x0 || p.y0 - q.y0 : (p, q) => p.y0 - q.y0 || p.x0 - q.x0);
+    pieces.forEach(board);
+  };
+  board(root);
+  return out;
+}
+// 置きながら決めた切り方（部材がとても多く、上の組み立てを調べきれないとき）にも、同じ順番の決まりを当てる。
+// 線の一覧から「どの板をどの線で分けるか」を組み立て直してから番号を振る（組み立てられなければ、今の順番のまま）
+function flatOrder(st, cuts, kerf){
+  const tree = (cs, x0, y0, x1, y1) => {
+    if (!cs.length) return {n: 0};
+    const span = cs.filter(c => c.o === 'v' ? c.from <= y0 + EPS && c.to >= y1 - EPS : c.from <= x0 + EPS && c.to >= x1 - EPS);
+    if (!span.length) return null;
+    const c = span.reduce((p, q) => q.pos < p.pos ? q : p);     // 板の端から端まで通る線のうち、いちばん左（上）の線で分ける
+    const v = c.o === 'v', near = [], far = [];     // 線の手前（左・上）の板と、先（右・下）の板に分ける
+    for (const d of cs) if (d !== c) ((d.o === c.o ? d.pos < c.pos : d.to <= c.pos + EPS) ? near : far).push(d);
+    const A = v ? tree(near, x0, y0, c.pos, y1) : tree(near, x0, y0, x1, c.pos);
+    const B = v ? tree(far, c.pos + kerf, y0, x1, y1) : tree(far, x0, c.pos + kerf, x1, y1);   // 刃の厚みの先が、次の板の端
+    return A && B ? {n: cs.length, cut: c, kids: [A, B], x0, y0} : null;
+  };
+  const root = tree(cuts, 0, 0, st.L, st.S);
+  return root && root.n ? cutOrder(root) : cuts;
+}
+
+// 同じ配置は何度も出てくるので、切り方は配置ごとに一度だけ調べる
+let planCache = new Map();
+function sheetPlan(sh, kerf){
+  if (!sh.plan){
+    const key = sh.st.L + 'x' + sh.st.S + ':' + sh.placed.map(p => [p.x, p.y, p.w, p.h].map(key6).join(',')).sort().join(';');
+    if (!planCache.has(key)) planCache.set(key, planCuts(sh.st, sh.placed, kerf, sh.packCuts));
+    sh.plan = planCache.get(key);
+  }
+  return sh.plan;
+}
+// 並べ直し：どの部材をどの合板に載せるかが決まったあと、その合板に載る部材だけで並べ方を探し直す。
+// 置きながら決めた並べ方には、端材をはさんで部材が離れているなど、寄せればカットが減る形が残ることがあるため。
+// 回数がより少ない並べ方が見つかったときだけ置き換える（同じ回数なら、今の並べ方のまま）。
+// 部材の組み合わせが同じ合板は何度も出てくるので、探した結果は組み合わせごとに覚えておく。
+// 部材がとても多いときに計算が長引かないよう、探す手間には上限を設ける（上限を超えたら、今の並べ方のまま）
+const REPACK_LIMIT = 400000, REPACK_MANY = 40;
+let repackCache = new Map(), repackWork = 0;
+function repackSheet(sh, kerf){
+  const items = sh.placed.map(p => p.it);
+  const key = sh.st.id + ':' + items.map(it => it.pid + (it.g || '')).sort().join(',');
+  if (repackCache.has(key)) return repackCache.get(key);
+  const orders = makeOrders(items).slice(0, items.length > REPACK_MANY ? 6 : undefined);   // 部材がとても多い合板は、決まった並べ順だけ試す
+  const cost = orders.length * SPLITS.length * FITS.length * items.length;
+  if (repackWork + cost > REPACK_LIMIT) return null;      // 手間の上限を超えるときは探さない（覚えずにおく）
+  repackWork += cost;
+  let best = null;
+  for (const ord of orders) for (const split of SPLITS) for (const fit of FITS){
+    const r = packSheet(sh.st, ord, kerf, split, fit);
+    if (r.rem.length) continue;
+    const plan = sheetPlan({st: sh.st, placed: r.placed, packCuts: r.cuts}, kerf);
+    if (!best || plan.cost < best.plan.cost) best = {placed: r.placed, plan};
+  }
+  repackCache.set(key, best);
+  return best;
+}
+// 合板1枚の、いちばん少ない回数の並べ方（並べ直した方が少なければ、そちら）
+function sheetBest(sh, kerf){
+  if (!sh.best){
+    const own = {placed: sh.placed, plan: sheetPlan(sh, kerf)};
+    const alt = repackSheet(sh, kerf);
+    sh.best = alt && alt.plan.cost < own.plan.cost ? alt : own;
+  }
+  return sh.best;
+}
+/* 同じ寸法をまとめる：枚数・大きさ・カット回数が同じなら、同じ幅の帯（同じ寸法の部材の列や段）が続けて並ぶ並びにする。
+   パネルソーや丸鋸のガイド（平行定規）を同じ寸法のまま続けて切れ、図も読みやすくなるため。
+   板（はじめは合板1枚）の部材を、今の切り方で板の端から端まで通る線で区切られた「帯」に分け、帯の幅ごとにまとめて並べ直す
+   （幅の種類の順番は、はじめに出てきた順のまま）。帯の中も、同じように繰り返す。
+   並べ直した図の切り方を調べ直し、決まりを守ったうえでの回数が増えないときだけ置き換える */
+function tidySheet(st, placed, plan, kerf){
+  if (!plan.cuts.length || plan.cuts.some(c => !c.m)) return null;     // 切り方を調べきれなかった合板は、そのまま
+  const move = new Map(placed.map(p => [p, {x: 0, y: 0}]));            // 部材ごとの動かす量
+  let changed = false;
+  // 板の中の部材 ps を、今の切り方で板の端から端まで通る線で「帯」に分けて並べ直す（座標はすべて、並べ直す前の図のもの）
+  const board = (ps, x0, y0, x1, y1) => {
+    if (ps.length < 2) return;
+    for (const v of [true, false]){                       // v：縦の線で左右に分ける　／　そうでなければ：横の線で上下に分ける
+      const a0 = v ? y0 : x0, a1 = v ? y1 : x1, b0 = v ? x0 : y0, b1 = v ? x1 : y1;
+      const lo = p => v ? p.x : p.y, hi = p => v ? p.x + p.w : p.y + p.h;
+      const at = [...new Set(plan.cuts.filter(c => c.o === (v ? 'v' : 'h') && c.from <= a0 + kerf + EPS && c.to >= a1 - kerf - EPS
+        && c.pos > b0 + EPS && c.pos < b1 - EPS).map(c => c.pos))].sort((p, q) => p - q);
+      if (!at.length) continue;
+      const edges = [b0, ...at, b1], bands = edges.slice(1).map((r1, k) => ({r0: edges[k], r1, ps: []}));
+      for (const p of ps) bands[at.filter(c => c <= lo(p) + EPS).length].ps.push(p);
+      const full = bands.filter(b => b.ps.length);
+      for (const b of full){ b.s = Math.min(...b.ps.map(lo)); b.e = Math.max(...b.ps.map(hi)); }
+      // 帯の幅ごとにまとめる（幅の種類は、はじめに出てきた順）。順番が変わるときだけ、刃幅をはさんで詰めて並べ直す
+      const kinds = [...new Set(full.map(b => key6(b.e - b.s)))];
+      const order = kinds.flatMap(k => full.filter(b => key6(b.e - b.s) === k));
+      if (order.some((b, k) => b !== full[k])){
+        changed = true;
+        let pos = full[0].s;
+        for (const b of order){
+          for (const p of b.ps) move.get(p)[v ? 'x' : 'y'] += pos - b.s;
+          pos += b.e - b.s + kerf;
+        }
+      }
+      for (const b of full) v ? board(b.ps, b.r0, y0, b.r1, y1) : board(b.ps, x0, b.r0, x1, b.r1);
+      return;
+    }
+  };
+  board(placed, 0, 0, st.L, st.S);
+  if (!changed) return null;
+  const moved = placed.map(p => { const m = move.get(p); return {...p, x: p.x + m.x, y: p.y + m.y}; });
+  const np = planCuts(st, moved, kerf, []);
+  return np.cuts.length && np.cuts.every(c => c.m) && np.cost <= plan.cost ? {placed: moved, plan: np} : null;
+}
+
+// 切り方の良さの合計（比べる必要が出たときだけ数える。並べ直したあとで、寸法の決まりを守った回数で比べる）
+function totalCuts(r, kerf){
+  if (r.score === undefined) r.score = r.sheets.reduce((t, sh) => t + sheetBest(sh, kerf).plan.cost, 0);
+  return r.score;
+}
+
+function runStrategy(s, types, items, kerf, split, fit){
+  let remaining = items;
+  const sheets = [];
+  let area = 0;
+  while (remaining.length){
+    if (sheets.length > 300) return null;
+    let pick = null;
+    if (s.m === 'single'){
+      const r = packSheet(s.st, remaining, kerf, split, fit);
+      if (!r.placed.length) return null;
+      pick = {st: s.st, placed: r.placed, packCuts: r.cuts, rem: r.rem};
+    } else {
+      let fitAll = null, bestPart = null;
+      for (const st of types){
+        const r = packSheet(st, remaining, kerf, split, fit);
+        if (!r.placed.length) continue;
+        const sa = st.L * st.S;
+        const c = {st, placed: r.placed, packCuts: r.cuts, rem: r.rem, sa};
+        if (!r.rem.length){
+          if (!fitAll || sa < fitAll.sa - EPS || (Math.abs(sa - fitAll.sa) <= EPS && sheetPlan(c, kerf).cost < sheetPlan(fitAll, kerf).cost)) fitAll = c;
+        } else {
+          const pa = r.placed.reduce((t, p) => t + p.w * p.h, 0);
+          c.score = s.m === 'util' ? pa / sa : pa;
+          if (!bestPart || c.score > bestPart.score + EPS || (Math.abs(c.score - bestPart.score) <= EPS && sa < bestPart.sa)) bestPart = c;
+        }
+      }
+      pick = fitAll || bestPart;
+      if (!pick) return null;
+    }
+    sheets.push({st: pick.st, placed: pick.placed, packCuts: pick.packCuts, plan: pick.plan});
+    area += pick.st.L * pick.st.S;
+    remaining = pick.rem;
+  }
+  return {sheets, count: sheets.length, area};
+}
+
+// 良さの比較：①合板の枚数 ②合板の合計面積 ③カット回数（いちばん少ない切り方での回数）
+function better(a, b, kerf){
+  if (a.count !== b.count) return a.count < b.count;
+  if (Math.abs(a.area - b.area) > EPS) return a.area < b.area;
+  return totalCuts(a, kerf) < totalCuts(b, kerf);
+}
+
+function rng(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function makeOrders(items){
+  const mx = it => Math.max(it.a, it.b), mn = it => Math.min(it.a, it.b);
+  const keys = [
+    it => -it.a * it.b,
+    it => -mx(it) * 1e6 - mn(it),
+    it => -mn(it) * 1e6 - mx(it),
+    it => -it.a * 1e6 - it.b,
+    it => -it.b * 1e6 - it.a,
+    it => -(it.a + it.b)
+  ];
+  const orders = keys.map(k => items.slice().sort((p, q) => k(p) - k(q)));
+  const rand = rng(12345);
+  const n = items.length > 150 ? 6 : 16;
+  for (let i = 0; i < n; i++){
+    const w = new Map(items.map(it => [it, it.a * it.b * (0.6 + 0.8 * rand())]));
+    orders.push(items.slice().sort((p, q) => w.get(q) - w.get(p)));
+  }
+  return orders;
+}
+
+function solveGroup(types, items, kerf){
+  const strategies = [];
+  for (const st of types) if (items.every(it => fitsSheet(it, st))) strategies.push({m: 'single', st});
+  strategies.push({m: 'area'}, {m: 'util'});
+  planCache = new Map(); repackCache = new Map(); repackWork = 0;
+  let best = null;
+  for (const ord of makeOrders(items))
+    for (const split of SPLITS)
+      for (const fit of FITS)
+        for (const s of strategies){
+          const r = runStrategy(s, types, ord, kerf, split, fit);
+          if (r && (!best || better(r, best, kerf))) best = r;
+        }
+  if (!best) return null;
+  // 選んだ配置の合板は、比べる途中で手間の上限に当たっていても、必ず並べ直しを試す
+  repackWork = 0;
+  for (const sh of best.sheets) if (sh.best && sh.best.placed === sh.placed) delete sh.best;
+  best.sheets = best.sheets.map(sh => {
+    let b = sheetBest(sh, kerf);
+    b = tidySheet(sh.st, b.placed, b.plan, kerf) || b;      // 同じ寸法の帯をまとめる（回数が増えないときだけ）
+    return {st: sh.st, placed: b.placed, cuts: b.plan.cuts, bad: b.plan.bad};
+  });
+  best.cuts = best.sheets.reduce((t, sh) => t + sh.cuts.length, 0);
+  planCache = new Map(); repackCache = new Map();   // 覚えた切り方・並べ直しは、この厚みの計算が終わったら捨てる
+  return best;
+}
+
+// 合板は「長辺(a)・短辺(b)」。小さい数字が長辺に入っていたら入れ替える
+function normalizeSheet(s){
+  const a = num(s.a), b = num(s.b);
+  if (!isNaN(a) && !isNaN(b) && a < b){ const t = s.a; s.a = s.b; s.b = t; return true; }
+  return false;
+}
+
+// 入力欄の「空の行」かどうか（厚み・枚数だけ入っている行も空とみなす）
+function isBlankRow(kind, x){
+  return kind === 'sheet' ? isBlank(x.a) && isBlank(x.b) : isBlank(x.name) && isBlank(x.a) && isBlank(x.b);
+}
+
+// state = {kerf, sheets:[{id,t,a,b}], parts:[{id,name,t,a,b,q,dir}]}
+function compute(state){
+  const errors = [], warnings = [];
+  const ks = normStr(state.kerf);
+  let kerf = ks === '' ? 0 : (/^\d+(\.\d+)?$/.test(ks) ? parseFloat(ks) : NaN);
+  if (isNaN(kerf)){
+    warnings.push('刃幅（チップソー）が数字として読み取れなかったため、3mm で計算しました。');
+    kerf = 3;
+  }
+  // 合板
+  const types = [];
+  state.sheets.forEach((s, i) => {
+    if (isBlankRow('sheet', s)) return;
+    const t = num(s.t), a = num(s.a), b = num(s.b);
+    if (isNaN(t) || isNaN(a) || isNaN(b)){
+      warnings.push(`合板の${i + 1}行目は、数字が足りないか読み取れないため、計算に使っていません。`);
+      return;
+    }
+    types.push({id: s.id, t, a, b, L: Math.max(a, b), S: Math.min(a, b)});
+  });
+  // 部材
+  const parts = [];
+  state.parts.forEach((p, i) => {
+    if (isBlankRow('part', p)) return;
+    const name = (p.name || '').trim() || `部材${i + 1}`;
+    const t = num(p.t), a = num(p.a), b = num(p.b);
+    const qs = normStr(p.q);
+    const q = qs === '' ? 1 : (/^\d+$/.test(qs) ? parseInt(qs, 10) : NaN);
+    if (isNaN(t) || isNaN(a) || isNaN(b)){
+      warnings.push(`部材「${name}」（${i + 1}行目）は、厚み・辺A・辺Bのどれかが空欄か数字ではないため、計算に使っていません。`);
+      return;
+    }
+    if (isNaN(q) || q < 1){
+      warnings.push(`部材「${name}」の枚数は 1 以上の整数で入力してください。計算に使っていません。`);
+      return;
+    }
+    if (q > 500){
+      warnings.push(`部材「${name}」の枚数が多すぎるため、計算に使っていません（500枚まで）。`);
+      return;
+    }
+    parts.push({pid: p.id, name, t, a, b, q, dir: p.dir, g: GROUPS.includes(p.g) ? p.g : ''});
+  });
+  if (!parts.length) errors.push('部材が1つも入力されていません。「2. 切り出したい部材」に入力してください。');
+  if (!types.length) errors.push('合板が1つも登録されていません。「1. 使う合板」に入力するか、よく使うサイズのボタンを押してください。');
+
+  // 「同じ合板」の組に、厚みの違う部材が入っていないか
+  for (const g of GROUPS){
+    const ps = parts.filter(p => p.g === g);
+    const ts = [...new Set(ps.map(p => p.t))];
+    if (ts.length > 1) warnings.push(`${g}の組に、厚みの違う部材（${ps.map(p => `${p.name} ${fmt(p.t)}mm`).join('・')}）が入っています。厚みの違う部材は同じ合板から切り出せないため、厚みごとに分けて、それぞれ同じ合板にまとめました。`);
+  }
+
+  // 厚みごとにグループ分け
+  const groups = new Map();
+  for (const p of parts){
+    if (!groups.has(p.t)) groups.set(p.t, []);
+    groups.get(p.t).push(p);
+  }
+  const out = [];
+  if (types.length) for (const t of [...groups.keys()].sort((x, y) => x - y)){
+    const gParts = groups.get(t);
+    const gTypes = types.filter(s => s.t === t);
+    if (!gTypes.length){
+      errors.push(`厚み ${fmt(t)}mm の合板が登録されていません。（対象の部材：${gParts.map(p => '「' + p.name + '」').join('、')}）`);
+      continue;
+    }
+    const maxT = gTypes.slice().sort((p, q) => q.L * q.S - p.L * p.S)[0];
+    const items = [];
+    for (const p of gParts){
+      const probe = {ori: makeOri(p.a, p.b, p.dir)};
+      if (!gTypes.some(st => fitsSheet(probe, st))){
+        let tip = '';
+        if (p.dir !== 'free' && gTypes.some(st => fitsSheet({ori: makeOri(p.a, p.b, 'free')}, st))){
+          tip = ' 木目の向きを「自由」にすると収まります。';
+        }
+        errors.push(`部材「${p.name}」（A${fmt(p.a)}×B${fmt(p.b)}mm）は、登録されている厚み ${fmt(t)}mm のどの合板にも収まりません。いちばん大きい合板は ${fmt(maxT.L)}×${fmt(maxT.S)}mm です。${tip}`);
+        continue;
+      }
+      for (let k = 0; k < p.q; k++) items.push({pid: p.pid, name: p.name, a: p.a, b: p.b, dir: p.dir, ori: probe.ori, g: p.g});
+    }
+    if (!items.length) continue;
+    const grouped = checkGroups(gTypes, items, kerf, t, gParts, errors);
+    const res = solveGroup(gTypes, items, kerf);
+    if (!res){ errors.push(`厚み ${fmt(t)}mm の部材をうまく配置できませんでした。`); continue; }
+    // 組の指定で合板が増えたかどうか（組を指定しなかった場合と比べる）
+    let extra = 0;
+    if (grouped){
+      const plain = solveGroup(gTypes, items.map(it => Object.assign({}, it, {g: ''})), kerf);
+      if (plain && plain.count < res.count) extra = res.count - plain.count;
+    }
+    const partArea = items.reduce((s, it) => s + it.a * it.b, 0);
+    out.push({t, sheets: res.sheets, count: res.count, sheetArea: res.area, partArea, cuts: res.cuts, partCount: items.length, extra});
+  }
+  return {kerf, groups: out, errors, warnings};
+}
+
+// 「同じ合板」の組が、どれかの合板1枚にまるごと収まるかを調べ、収まる並べ順を覚えておく。
+// 収まらない組は案内を出し、組にまとめずに計算する。組が1つでも残っていれば true
+function checkGroups(types, items, kerf, t, gParts, errors){
+  groupFit = new Map();
+  let any = false;
+  for (const g of GROUPS){
+    const members = items.filter(it => it.g === g);
+    if (!members.length) continue;
+    let fits = false;
+    for (const st of types) for (const ord of makeOrders(members)) for (const split of SPLITS) for (const fit of FITS){
+      const key = groupKey(g, st, split, fit);
+      if (groupFit.has(key) || packSheet(st, ord, kerf, split, fit).rem.length) continue;
+      groupFit.set(key, ord); fits = true;
+    }
+    if (fits){ any = true; continue; }
+    const names = gParts.filter(p => p.g === g).map(p => p.name);
+    const tips = ['大きい合板を登録する', '組を2つに分ける'];
+    if (members.some(it => it.dir !== 'free')) tips.push('木目の向きを「自由」にする');
+    errors.push(`${g}の組（${names.join('・')}）は、登録した厚み ${fmt(t)}mm の合板1枚に収まりません。この組は、同じ合板にまとめずに計算しました。同じ合板にまとめたいときは、${tips.join('、')}などをお試しください。`);
+    for (const it of members) it.g = '';
+  }
+  return any;
+}
+
+/* ---------- 貼り付け文字の読み取り ---------- */
+const COLS = {sheet: ['t', 'a', 'b'], part: ['name', 't', 'a', 'b', 'q', 'dir', 'g']};
+
+function parseDir(v){
+  const s = normStr(v).toUpperCase();
+  if (!s) return null;
+  if (/A|縦/.test(s)) return 'A';
+  if (/B|横/.test(s)) return 'B';
+  return 'free';
+}
+// 「同じ合板」の列：記号そのもの（白抜きの記号も可）か、1〜5の数字（1＝●、2＝▲ …）。それ以外は「－（指定なし）」
+function parseGroup(v){
+  const s = normStr(v), hollow = '○△□◇☆';
+  if (!s) return '';
+  if (/^[1-5]$/.test(s)) return GROUPS[+s - 1];
+  const c = s.charAt(0), i = hollow.indexOf(c);
+  return GROUPS.includes(c) ? c : (i >= 0 ? GROUPS[i] : '');
+}
+
+// タブ区切りの文字（エクセルのコピー）を表の形に。見出し行は自動で飛ばす
+function parseGrid(text){
+  const rows = String(text).replace(/\r\n?/g, '\n').split('\n')
+    .map(line => line.split('\t').map(c => {
+      c = c.trim();
+      if (c.length > 1 && c[0] === '"' && c[c.length - 1] === '"') c = c.slice(1, -1).replace(/""/g, '"');
+      return c;
+    }))
+    .filter(cells => cells.some(c => c !== ''));
+  if (rows.length && !rows[0].some(c => !isNaN(num(c))) && rows[0].some(c => /厚|辺|縦|横|名|枚|数|向|木目|サイズ|幅|長/.test(c))) rows.shift();
+  return rows;
+}
+
+// 表に入りきらない（右側にはみ出す）列のうち、中身がある列の数
+function overflowCols(grid, avail){
+  let n = 0;
+  for (const cells of grid){
+    for (let c = cells.length - 1; c >= avail; c--){
+      if (cells[c] !== ''){ n = Math.max(n, c - avail + 1); break; }
+    }
+  }
+  return n;
+}
+/* 切らない線（お店では切らずに、持ち帰って自分で切る線など）を選んだときの、切る線の一覧。
+   線を外すと、その線で分かれるはずだった板は1枚のまま残る。切る順番どおりに板を分けながら、
+   残りの線ごとに、いまの板を端から端まで、部材をまたがずに切れるかを確かめる。
+   返す一覧：{c: 描く線（板が広いままなら、板の端から端まで延ばす）, k: 線の名前, no: もとの番号,
+     off: ''（切る）／'mine'（選んで外した）／'join'（前の線 by とつながって、一緒に切れる）／'auto'（切れなくなった）} */
+const cutKey = c => c.o + key6(c.pos) + ':' + key6(c.from) + '-' + key6(c.to);
+function cutList(sh, omit, kerf){
+  const base = sh.cuts.map((c, i) => ({c, k: cutKey(c), no: i + 1, off: ''}));
+  if (!omit || !base.some(x => omit.has(x.k))) return base;
+  let boards = [{x0: 0, y0: 0, x1: sh.st.L, y1: sh.st.S}];
+  const done = [];
+  return base.map(item => {
+    const {c, k} = item, v = c.o === 'v';
+    if (omit.has(k)) return {...item, off: 'mine'};
+    // [線の向きの始め, 終わり, 線に沿った向きの始め, 終わり]
+    const ext = b => v ? [b.x0, b.x1, b.y0, b.y1] : [b.y0, b.y1, b.x0, b.x1];
+    const rect = p => v ? [p.x, p.x + p.w, p.y, p.y + p.h] : [p.y, p.y + p.h, p.x, p.x + p.w];
+    // 刃が通る幅 [k0, k1]：線の位置で終わる部材があれば線の奥側、無ければ（線から始まる部材だけなら）手前側
+    const k0 = sh.placed.some(p => { const [, a1, b0, b1] = rect(p); return Math.abs(a1 - c.pos) < EPS && b0 < c.to - EPS && b1 > c.from + EPS; }) ? c.pos : c.pos - kerf;
+    const k1 = k0 + kerf;
+    // 線が通る板（端材だけの細い板は数えない）
+    const hit = boards.filter(b => {
+      const [a0, a1, b0, b1] = ext(b);
+      return c.pos > a0 + EPS && c.pos < a1 - EPS && b0 < c.to - EPS && b1 > c.from + EPS &&
+        sh.placed.some(p => { const [p0, p1, q0, q1] = rect(p); return p0 < a1 - EPS && p1 > a0 + EPS && q0 < b1 - EPS && q1 > b0 + EPS; });
+    });
+    if (!hit.length){
+      // 板の境目にある線：前に切った線とつながっていれば、一緒に切れる
+      const e = done.find(e => e.o === c.o && c.pos >= e.k0 - EPS && c.pos <= e.k1 + EPS && e.from <= c.from + kerf + EPS && e.to >= c.to - kerf - EPS);
+      return e ? {...item, off: 'join', by: e.no} : {...item, off: 'auto'};
+    }
+    if (hit.length > 1) return {...item, off: 'auto'};
+    const b = hit[0], [a0, a1, b0, b1] = ext(b), lo = Math.max(k0, a0), hi = Math.min(k1, a1);
+    if (sh.placed.some(p => { const [p0, p1, q0, q1] = rect(p); return q0 < b1 - EPS && q1 > b0 + EPS && p0 < hi - EPS && p1 > lo + EPS; }))
+      return {...item, off: 'auto'};
+    boards = boards.filter(x => x !== b).concat(v ? [{...b, x1: k0}, {...b, x0: k1}] : [{...b, y1: k0}, {...b, y0: k1}]);
+    done.push({o: c.o, k0, k1, from: b0, to: b1, no: item.no});
+    return Math.abs(b0 - c.from) < EPS && Math.abs(b1 - c.to) < EPS ? item : {...item, c: {...c, from: b0, to: b1}};
+  });
+}
+//==END LOGIC==
+
+/* ====================== 画面まわり ====================== */
+const STORE_KEY = 'mokudori_v1';
+let uid = 1;
+const newId = () => 'i' + (uid++);
+const emptyState = () => ({title: '', kerf: '3', sheets: [], parts: []});   // はじめて開いたとき・覚えた内容を消したとき
+let state = emptyState();
+let lastResult = null;
+let calcSig = '';   // 計算したときの入力内容（変わったかどうかの比較用）
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const listOf = kind => kind === 'sheet' ? state.sheets : state.parts;
+const bodyOf = kind => kind === 'sheet' ? $('#sheetRows') : $('#partRows');
+
+/* ---- 保存・読み込み ---- */
+function persist(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できない環境では何もしない */ }
+}
+function sanitize(d){
+  if (!d || typeof d !== 'object' || !Array.isArray(d.sheets) || !Array.isArray(d.parts)) return null;
+  const sv = v => (v == null ? '' : String(v));
+  const dirMap = {free: 'free', A: 'A', B: 'B', tate: 'A', yoko: 'B'};   // 旧版（縦・横）のデータもそのまま読める
+  return {
+    title: sv(d.title).slice(0, 40),
+    kerf: sv(d.kerf === undefined ? '3' : d.kerf),
+    sheets: d.sheets.filter(s => s && typeof s === 'object').map(s => {
+      const x = {id: newId(), t: sv(s.t), a: sv(s.a), b: sv(s.b)};
+      normalizeSheet(x);
+      return x;
+    }),
+    parts: d.parts.filter(p => p && typeof p === 'object').map(p => {
+      const x = {id: newId(), name: sv(p.name), t: sv(p.t), a: sv(p.a), b: sv(p.b), q: sv(p.q === undefined ? '1' : p.q), dir: dirMap[p.dir] || 'free',
+        g: GROUPS.includes(p.g) ? p.g : ''};   // 「同じ合板」の記号のない、前の版のファイルは「－」として読む
+      if (isBlankRow('part', x)) x.q = '';   // 空の行に残った枚数は消しておく
+      return x;
+    })
+  };
+}
+function load(){
+  try {
+    const d = sanitize(JSON.parse(localStorage.getItem(STORE_KEY)));
+    // 以前の版で覚えていたファイル名があれば、作品名として引き継ぐ
+    const old = localStorage.getItem('mokudori_fname');
+    if (old !== null){ if (d && !d.title) d.title = old.slice(0, 40); localStorage.removeItem('mokudori_fname'); }
+    if (d) return d;
+  } catch (e) { /* 初回など */ }
+  return emptyState();
+}
+
+/* ---- 元に戻す・お知らせ ---- */
+let undoSnap = null, toastTimer = 0;
+function snapshot(){ undoSnap = JSON.stringify(state); }
+function toast(msg, canUndo){
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (canUndo ? '<button type="button">元に戻す</button>' : '');
+  if (canUndo) t.querySelector('button').onclick = () => {
+    state = JSON.parse(undoSnap); renderInputs(); markStale(); t.classList.remove('show');
+  };
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 6000);
+}
+
+/* ---- 表の描画 ---- */
+// [値, ボタンの文字, 説明]
+const DIRS = [
+  ['free', '自由', '向きは自由。回転して置いてもよい'],
+  ['A', '辺Aを木目に沿わす', '部材の辺Aを、合板の長辺（木目の方向）に沿わせる'],
+  ['B', '辺Bを木目に沿わす', '部材の辺Bを、合板の長辺（木目の方向）に沿わせる']
+];
+
+// data-label は、スマホのカード表示で見出しとして使う
+function cell(k, v, cls, mode, label){
+  return `<td class="${cls}" data-label="${label}"><input data-k="${k}" type="text" ${mode ? `inputmode="${mode}"` : ''} value="${esc(v)}" autocomplete="off" aria-label="${label}"></td>`;
+}
+function sheetRowHtml(s){
+  return `<tr data-id="${s.id}"><td class="rn"></td>` +
+    cell('t', s.t, 'num', 'decimal', '厚み') + cell('a', s.a, 'num', 'decimal', '長辺') + cell('b', s.b, 'num', 'decimal', '短辺') +
+    `<td class="ops"><button type="button" class="del" data-act="del" tabindex="-1" title="この行を削除">✕</button></td></tr>`;
+}
+function partRowHtml(p){
+  const seg = DIRS.map(([k, l, tip]) => `<button type="button" role="radio" data-d="${k}" class="${p.dir === k ? 'on' : ''}" aria-checked="${p.dir === k}" tabindex="${p.dir === k ? 0 : -1}" title="${tip}">${l}</button>`).join('');
+  return `<tr data-id="${p.id}"><td class="rn"></td>` +
+    cell('name', p.name, '', '', '部材名') + cell('t', p.t, 'num', 'decimal', '厚み(mm)') +
+    cell('a', p.a, 'num', 'decimal', '辺A(mm)') + cell('b', p.b, 'num', 'decimal', '辺B(mm)') + cell('q', p.q, 'num', 'numeric', '枚数') +
+    `<td class="dircell" data-label="木目の向き（木目＝合板の長辺方向）"><div class="seg" role="radiogroup" aria-label="木目の向き">${seg}</div></td>` +
+    `<td class="grpcell${p.g ? '' : ' none'}" data-label="同じ合板"><select data-k="g" aria-label="同じ合板（同じ記号の部材は、同じ1枚の合板から切り出す）" title="同じ記号の部材は、同じ1枚の合板から切り出します">${GROUP_OPTS.replace(`value="${p.g}"`, `value="${p.g}" selected`)}</select></td>` +
+    `<td class="ops"><button type="button" data-act="copy" tabindex="-1" title="この行を複製">⧉</button><button type="button" class="del" data-act="del" tabindex="-1" title="この行を削除">✕</button></td></tr>`;
+}
+// 「同じ合板」の選択肢（－＝指定なし）。押して選ぶだけで入れられる
+const GROUP_OPTS = ['', ...GROUPS].map(g => `<option value="${g}">${g || '－'}</option>`).join('');
+const rowHtml = (kind, x) => kind === 'sheet' ? sheetRowHtml(x) : partRowHtml(x);
+
+// 新しい行は厚みも空欄（違う厚みのまま計算してしまうのを防ぐ）
+function blankItem(kind){
+  return kind === 'sheet' ? {id: newId(), t: '', a: '', b: ''}
+    : {id: newId(), name: '', t: '', a: '', b: '', q: '', dir: 'free', g: ''};
+}
+// 部材の行に何か入力されたら、枚数が空欄のときだけ「1」を入れる（空の行は枚数も空欄のまま）
+function fillDefaultQ(kind, item){
+  if (kind !== 'part' || !isBlank(item.q) || isBlankRow(kind, item)) return false;
+  item.q = '1';
+  return true;
+}
+// 表の一番下に、いつも「入力用の空の行」を1行置いておく
+function ensureTrailing(kind){
+  const list = listOf(kind);
+  if (list.length && isBlankRow(kind, list[list.length - 1])) return false;
+  list.push(blankItem(kind));
+  return true;
+}
+
+// 表にまだ1行も入っていないとき、一番下の空の行に薄く出す入力例
+const EXAMPLE = {
+  sheet: {t: '12', a: '1820', b: '910'},
+  part: {name: '例：側板', t: '12', a: '300', b: '800', q: '2'}
+};
+
+function validCell(k, v){
+  if (k === 'name' || isBlank(v)) return true;
+  if (k === 'q'){ const s = normStr(v); return /^\d+$/.test(s) && +s >= 1 && +s <= 500; }
+  return !isNaN(num(v));
+}
+
+// 行番号・入力チェック・件数などの表示を更新
+function updateMeta(kind){
+  const list = listOf(kind), rows = bodyOf(kind).rows;
+  const showExample = !list.some(x => !isBlankRow(kind, x));   // 1行でも入ったら、自分の行が見本になるので入力例は出さない
+  let bad = 0, need = 0, filled = 0, total = 0;
+  list.forEach((x, i) => {
+    const tr = rows[i]; if (!tr) return;
+    const rowBlank = isBlankRow(kind, x);
+    const blank = rowBlank && i === list.length - 1;
+    tr.classList.toggle('blank', blank);
+    tr.cells[0].textContent = blank ? '' : i + 1;
+    tr.querySelectorAll('input[data-k]').forEach(inp => {
+      const k = inp.dataset.k;
+      inp.placeholder = blank && showExample ? EXAMPLE[kind][k] : '';   // 値ではないので計算・保存には入らない
+      const ok = validCell(k, inp.value);
+      const missing = ok && !rowBlank && ['t', 'a', 'b'].includes(k) && isBlank(inp.value);  // 入力が必要な空欄
+      inp.parentNode.classList.toggle('bad', !ok);
+      inp.parentNode.classList.toggle('need', missing);
+      if (!ok) bad++;
+      if (missing) need++;
+    });
+    if (!isBlankRow(kind, x)){
+      filled++;
+      const q = normStr(x.q);
+      total += /^\d+$/.test(q) ? +q : (q === '' ? 1 : 0);
+    }
+  });
+  // 空のときの案内は文ごとに区切り、狭い画面でも「。」の後で折り返す（1〜2文字だけが次の行に落ちないように）
+  const empty = label => `<span class="sent">${label}がまだありません。</span><span class="sent">表のセルに直接入力するか、エクセル等でコピーした表を貼り付けてください。</span>`;
+  if (kind === 'sheet') $('#sheetCount').innerHTML = filled ? `合板 ${filled}種類` : empty('合板');
+  else $('#partCount').innerHTML = filled ? `部材 ${filled}種類・合計 ${total}枚` : empty('部材');
+  const msgs = [];
+  if (bad) msgs.push(`赤いセルが ${bad}か所あります。数字（枚数は1以上の整数）で入力してください。`);
+  if (need) msgs.push(`黄色いセル（${need}か所）が空欄です。厚み・寸法を入力してください。`);
+  $(kind === 'sheet' ? '#sheetWarn' : '#partWarn').textContent = msgs.join(' ');
+}
+
+function renderInputs(){
+  for (const kind of ['sheet', 'part']){
+    ensureTrailing(kind);
+    bodyOf(kind).innerHTML = listOf(kind).map(x => rowHtml(kind, x)).join('');
+    updateMeta(kind);
+  }
+  $('#kerf').value = state.kerf;
+  $('#title').value = state.title;
+}
+
+// 計算に関係する入力内容だけを1つの文字列にまとめる（空の行や並べ替え用の番号は含めない）
+function inputSig(){
+  const pick = (kind, keys) => listOf(kind).filter(x => !isBlankRow(kind, x))
+    .map(x => keys.map(k => k === 'q' && isBlank(x.q) ? '1' : normStr(x[k])));
+  return JSON.stringify([normStr(state.kerf), pick('sheet', COLS.sheet), pick('part', COLS.part)]);
+}
+const CALC_LABEL = '▶ 木取りを計算する', RECALC_LABEL = '↻ 最新の入力内容で計算し直す';
+const isStale = () => !!lastResult && inputSig() !== calcSig;
+// 入力が変わったら保存し、表示中の木取り図が古いかどうかを画面に反映する
+function markStale(){
+  persist();
+  const stale = isStale(), r = $('#results'), btn = $('#btnCalc');
+  r.classList.toggle('is-stale', stale);
+  btn.classList.toggle('attn', stale);
+  if (!btn.disabled) btn.textContent = stale ? RECALC_LABEL : CALC_LABEL;
+  const bar = r.querySelector('.stalebar');
+  if (stale && !bar){
+    r.insertAdjacentHTML('afterbegin', `<div class="stalebar" role="status">
+      <span class="stalemsg"><b>⚠ 入力内容が変わりました。</b>下の木取り図は、変更前の古い内容です。</span>
+      <button type="button" class="primary small no-print" data-recalc>↻ 計算し直す</button></div>`);
+  } else if (!stale && bar) bar.remove();
+}
+// 古い木取り図を保存・印刷しようとしたときの確認
+const okToOutput = () => !isStale() || confirm('入力内容が変わっているため、この木取り図は変更前の古い内容です。\n\nそれでも保存・印刷しますか？\n（最新の図にするには「キャンセル」を押してから「計算し直す」を押してください）');
+
+function focusCell(tr, col){
+  const el = col === 'dir' ? tr.querySelector('.seg .on') : tr.querySelector(`[data-k="${col}"]`);
+  if (!el) return;
+  el.focus();
+  if (el.select) el.select();
+}
+
+function setDir(kind, tr, d){
+  const item = listOf(kind).find(x => x.id === tr.dataset.id);
+  if (!item) return;
+  item.dir = d;
+  tr.querySelectorAll('.seg button').forEach(b => {
+    const on = b.dataset.d === d;
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1;
+  });
+  markStale();
+}
+
+// 貼り付けた表を、指定の行・列から書き込む
+function applyGrid(kind, startRow, startCol, grid){
+  const list = listOf(kind), cols = COLS[kind];
+  grid.forEach((cells, r) => {
+    const i = startRow + r;
+    while (list.length <= i) list.push(blankItem(kind));
+    const item = list[i];
+    cells.forEach((v, c) => {
+      const k = cols[startCol + c];
+      if (!k) return;
+      if (k === 'dir') item.dir = parseDir(v) || item.dir;
+      else if (k === 'g') item.g = parseGroup(v);
+      else item[k] = k === 'name' ? v : normStr(v);
+    });
+    if (kind === 'sheet') normalizeSheet(item);
+    fillDefaultQ(kind, item);
+  });
+}
+// 列がはみ出すときは、切り捨ててよいか確認する（やめる場合は false）
+function confirmOverflow(kind, startCol, grid){
+  const cols = COLS[kind], avail = cols.length - startCol;
+  const extra = overflowCols(grid, avail);
+  if (!extra) return true;
+  const names = {t: '厚み', a: kind === 'sheet' ? '長辺' : '辺A', b: kind === 'sheet' ? '短辺' : '辺B', name: '部材名', q: '枚数', dir: '木目の向き', g: '同じ合板'};
+  const range = `「${names[cols[startCol]]}」〜「${names[cols[cols.length - 1]]}」`;
+  return confirm(`貼り付けるデータの列数が、表に入る列数より多くなっています。\n\n表に入るのは ${range} の ${avail}列です。\nそれより右側の ${extra}列分のデータは切り捨てられます。\n\nこのまま貼り付けますか？\n（「キャンセル」を押すと貼り付けをやめます。エクセル側の列の並びを確認してください）`);
+}
+function pasteStartRow(kind){
+  const list = listOf(kind);
+  return list.length && isBlankRow(kind, list[list.length - 1]) ? list.length - 1 : list.length;
+}
+
+function bindTable(kind){
+  const tb = bodyOf(kind);
+  const rowItem = tr => listOf(kind).find(x => x.id === tr.dataset.id);
+  tb.addEventListener('input', e => {
+    const tr = e.target.closest('tr'), k = e.target.dataset.k;
+    const item = tr && k && rowItem(tr); if (!item) return;
+    item[k] = e.target.value;
+    if (k === 'g') e.target.parentNode.classList.toggle('none', !item.g);
+    if (k !== 'q' && k !== 'g' && fillDefaultQ(kind, item)) tr.querySelector('[data-k="q"]').value = '1';
+    if (ensureTrailing(kind)){
+      const list = listOf(kind);
+      tb.insertAdjacentHTML('beforeend', rowHtml(kind, list[list.length - 1]));
+    }
+    updateMeta(kind); markStale();
+  });
+  // 合板：入力し終えたとき、長辺に小さい数字が入っていたら入れ替える
+  if (kind === 'sheet') tb.addEventListener('change', e => {
+    const tr = e.target.closest('tr');
+    const item = tr && rowItem(tr);
+    if (!item || !normalizeSheet(item)) return;
+    tr.querySelector('[data-k="a"]').value = item.a;
+    tr.querySelector('[data-k="b"]').value = item.b;
+    markStale();
+    toast('大きい方の数字を「長辺」に入れ替えました。', false);
+  });
+  tb.addEventListener('click', e => {
+    const btn = e.target.closest('button'); if (!btn) return;
+    const tr = btn.closest('tr'), list = listOf(kind);
+    const idx = list.findIndex(x => x.id === tr.dataset.id);
+    if (idx < 0) return;
+    if (btn.dataset.d){ setDir(kind, tr, btn.dataset.d); return; }
+    if (btn.dataset.act === 'del'){
+      snapshot(); list.splice(idx, 1); renderInputs(); markStale();
+      toast('1行を削除しました。', true);
+    } else if (btn.dataset.act === 'copy'){
+      list.splice(idx + 1, 0, Object.assign({}, list[idx], {id: newId()}));
+      renderInputs(); markStale();
+      focusCell(bodyOf(kind).rows[idx + 1], 'name');
+    }
+  });
+  tb.addEventListener('keydown', e => {
+    if (e.isComposing || e.keyCode === 229) return;          // 日本語変換中のEnterは邪魔しない
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const seg = e.target.closest('.seg');
+    const col = seg ? 'dir' : e.target.dataset.k; if (!col) return;
+    if (seg){
+      const order = DIRS.map(d => d[0]);
+      let d = null;
+      const cur = order.indexOf(e.target.dataset.d);
+      if (e.key === 'ArrowRight') d = order[(cur + 1) % 3];
+      else if (e.key === 'ArrowLeft') d = order[(cur + 2) % 3];
+      else if (/^[aA]$/.test(e.key)) d = 'A';
+      else if (/^[bB]$/.test(e.key)) d = 'B';
+      else if (/^[fF0]$/.test(e.key)) d = 'free';
+      if (d){ e.preventDefault(); setDir(kind, tr, d); tr.querySelector('.seg .on').focus(); return; }
+    }
+    // 「同じ合板」：1〜5 の数字キーで ●▲■◆★、0 や - で「－」。上下の矢印は、ふつうどおり選択肢を切り替える
+    const isSel = e.target.tagName === 'SELECT';
+    if (isSel && /^[0-5-]$/.test(e.key)){
+      e.preventDefault();
+      e.target.value = parseGroup(e.key);
+      e.target.dispatchEvent(new Event('input', {bubbles: true}));
+      return;
+    }
+    let step = 0;
+    if (e.key === 'Enter') step = e.shiftKey ? -1 : 1;
+    else if (!isSel && e.key === 'ArrowDown') step = 1;
+    else if (!isSel && e.key === 'ArrowUp') step = -1;
+    if (!step) return;
+    e.preventDefault();
+    const rows = [...tb.rows], next = rows[rows.indexOf(tr) + step];
+    if (next) focusCell(next, col);
+  });
+  tb.addEventListener('paste', e => {
+    const k = e.target.dataset && e.target.dataset.k; if (!k) return;
+    const text = (e.clipboardData || window.clipboardData).getData('text');
+    if (!/[\t\n]/.test(text.trim())) return;                  // 1セル分なら普通に貼り付け
+    e.preventDefault();
+    const grid = parseGrid(text); if (!grid.length) return;
+    const startCol = COLS[kind].indexOf(k);
+    if (!confirmOverflow(kind, startCol, grid)) return;
+    snapshot();
+    const tr = e.target.closest('tr');
+    applyGrid(kind, listOf(kind).findIndex(x => x.id === tr.dataset.id), startCol, grid);
+    renderInputs(); markStale();
+    toast(`${grid.length}行を貼り付けました。`, true);
+  });
+}
+
+function clearList(kind){
+  const label = kind === 'sheet' ? '合板' : '部材';
+  if (!listOf(kind).some(x => !isBlankRow(kind, x))){ toast(`${label}の表は、すでに空です。`, false); return; }
+  if (!confirm(kind === 'sheet' ? '登録されている合板リストをすべて削除しますか？' : '入力されている部材リストをすべて削除しますか？')) return;
+  snapshot();
+  listOf(kind).length = 0;
+  renderInputs(); markStale();
+  toast(`${label}の表を消しました。`, true);
+}
+
+function bindInputs(){
+  bindTable('sheet');
+  bindTable('part');
+  $('#kerf').addEventListener('input', e => { state.kerf = e.target.value; markStale(); });
+  $('#title').addEventListener('input', e => { state.title = e.target.value; persist(); });
+  document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => {
+    const [a, c] = b.dataset.preset.split(',');
+    const i = pasteStartRow('sheet');
+    applyGrid('sheet', i, 0, [['', a, c]]);
+    renderInputs(); markStale();
+    focusCell(bodyOf('sheet').rows[i], 't');               // 続けて厚みを入力できるように
+  }));
+  document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => clearList(b.dataset.clear)));
+  $('#nameIn').addEventListener('keydown', e => {          // Enterで「保存する」
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); $('#nameDlg').close('ok'); }
+  });
+  $('#btnCalc').addEventListener('click', calcAndShow);
+  // 「？ 説明」は、ほかの場所を押すか Esc キーで閉じる（開くのはいつも1つだけ）
+  const helps = [...document.querySelectorAll('details.help')];
+  // 吹き出しが画面の端で切れそうなときは、内側へずらす
+  helps.forEach(d => d.addEventListener('toggle', () => {
+    const body = d.querySelector('.helpbody');
+    body.style.transform = '';
+    if (!d.open) return;
+    const r = body.getBoundingClientRect(), m = 8;
+    const shift = r.left < m ? m - r.left : (r.right > innerWidth - m ? innerWidth - m - r.right : 0);
+    if (shift) body.style.transform = `translateX(${shift}px)`;
+  }));
+  document.addEventListener('click', e => helps.forEach(d => { if (d.open && !d.contains(e.target)) d.open = false; }));
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const d = helps.find(x => x.open);
+    if (d){ d.open = false; d.querySelector('summary').focus(); }
+  });
+  // 結果エリアのボタン（結果は描き直されるので、まとめてここで受け付ける）
+  $('#results').addEventListener('click', e => {
+    const cut = e.target.closest('[data-cut]');
+    if (cut){ toggleCut(cut.closest('.sheetcard').dataset.sheet, cut.dataset.cut, cut.tagName === 'BUTTON'); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-recalc')) calcAndShow();
+    else if (b.hasAttribute('data-print')) printSheetsNow();
+    else if (b.dataset.png) savePng(b);
+    else if (b.hasAttribute('data-cutedit')) editCuts(b.closest('.sheetcard').dataset.sheet);
+    else if (b.hasAttribute('data-cutdone')) endEditCuts();
+    else if (b.hasAttribute('data-cutreset')) resetCuts();
+  });
+  $('#results').addEventListener('change', e => { if (e.target.matches('[data-showcuts]')) showCuts(e.target.checked); });
+  // 切らない線を選んでいる間：図の線と下の番号の、同じ線どうしを光らせる。Esc キーで選び終わる
+  const glow = on => e => {
+    const el = e.target.closest('[data-cut]'); if (!el) return;
+    el.closest('.sheetcard').querySelectorAll(`[data-cut="${el.dataset.cut}"]`).forEach(x => x.classList.toggle('hl', on));
+  };
+  for (const [ev, on] of [['mouseover', true], ['mouseout', false], ['focusin', true], ['focusout', false]]) $('#results').addEventListener(ev, glow(on));
+  $('#results').addEventListener('keydown', e => { if (e.key === 'Escape' && e.target.closest('.sheetcard.editing')) endEditCuts(); });
+  $('#btnExport').addEventListener('click', exportFile);
+  $('#btnData').addEventListener('click', () => openDataDlg(false));
+  $('#btnApp').addEventListener('click', () => openDataDlg(true));
+  document.querySelectorAll('.devtabs [data-dev]').forEach(b => b.addEventListener('click', () => showDev(b.dataset.dev)));
+  document.querySelectorAll('[data-install]').forEach(b => b.addEventListener('click', installApp));
+  $('#btnWipe').addEventListener('click', wipeStored);
+  $('#btnImport').addEventListener('click', () => $('#fileIn').click());
+  $('#fileIn').addEventListener('change', importFile);
+}
+
+function download(blob, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/* ---- ファイルに保存（名前を付けて保存） ---- */
+const ymd = (sep = '') => { const d = new Date(), p = n => String(n).padStart(2, '0'); return [d.getFullYear(), p(d.getMonth() + 1), p(d.getDate())].join(sep); };
+function cleanFileName(s){
+  return String(s || '').trim().replace(/\.(json|png|pdf)$/i, '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 100);
+}
+// 保存するときのファイル名の候補（作品名があれば作品名、なければ日付）
+const titleBase = () => cleanFileName(state.title);
+const fileNames = {
+  data: () => titleBase() || `木取り_${ymd()}`,
+  pdf: () => titleBase() ? `${titleBase()}_木取り図` : `木取り図_${ymd()}`,
+  png: no => `${titleBase() || '木取り図'}_${no}`
+};
+const sheetNo = i => String(i).padStart(2, '0');   // 合板の通し番号（01, 02, …）
+// ファイル名を入力してもらう（やめたときは null）
+function askFileName(def, ext, title){
+  const dlg = $('#nameDlg');
+  if (typeof dlg.showModal !== 'function'){
+    const n = prompt('保存するファイルの名前を入力してください', def);
+    return Promise.resolve(n === null ? null : (cleanFileName(n) || def));
+  }
+  $('#nameTitle').textContent = title;
+  $('#nameExt').textContent = ext;
+  $('#nameIn').value = def;
+  $('#nameNote').textContent = 'お使いのブラウザでは、ふつうは「ダウンロード」フォルダに保存されます。（ブラウザの設定で「保存する前に保存先を確認する」をオンにすると、毎回保存先を選べます）';
+  dlg.returnValue = '';
+  dlg.showModal();
+  $('#nameIn').select();
+  return new Promise(res => dlg.addEventListener('close', () => {
+    res(dlg.returnValue === 'ok' ? (cleanFileName($('#nameIn').value) || def) : null);
+  }, {once: true}));
+}
+// 名前（と保存先）を選んで保存する。makeBlob はファイルの中身を作る関数。保存したファイル名を返す（やめたときは null）
+async function saveAs({def, ext, mime, desc, title, makeBlob}){
+  // 対応ブラウザ（パソコン版のChrome・Edgeなど）では「名前を付けて保存」の画面で、名前と保存先を選べる
+  if (window.showSaveFilePicker){
+    try {
+      const h = await window.showSaveFilePicker({suggestedName: def + ext, types: [{description: desc, accept: {[mime]: [ext]}}]});
+      const blob = await makeBlob();
+      const w = await h.createWritable();
+      await w.write(blob); await w.close();
+      return h.name;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return null;     // 保存をやめた
+      /* それ以外（使えない環境など）は、下のファイル名入力に切り替える */
+    }
+  }
+  const name = await askFileName(def, ext, title);
+  if (!name) return null;
+  download(await makeBlob(), name + ext);
+  return name + ext;
+}
+async function exportFile(){
+  const clean = {
+    app: 'KIDORU Ver.1.14',
+    title: state.title.trim(),
+    kerf: state.kerf,
+    sheets: state.sheets.filter(x => !isBlankRow('sheet', x)).map(({t, a, b}) => ({t, a, b})),
+    parts: state.parts.filter(x => !isBlankRow('part', x)).map(({name, t, a, b, q, dir, g}) => ({name, t, a, b, q, dir, g}))
+  };
+  const json = JSON.stringify(clean, null, 1);
+  const saved = await saveAs({def: fileNames.data(), ext: '.json', mime: 'application/json', desc: '木取りデータ', title: 'ファイルに保存',
+    makeBlob: () => new Blob([json], {type: 'application/json'})});
+  if (!saved) return;
+  if (!state.title.trim()){ state.title = cleanFileName(saved).slice(0, 40); $('#title').value = state.title; persist(); }  // 作品名が空なら、付けた名前を作品名にする
+  toast(`「${saved}」に保存しました。`, false);
+}
+function importFile(e){
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let d = null;
+    try { d = sanitize(JSON.parse(rd.result)); } catch (er) { d = null; }
+    if (!d){ alert('このファイルは読み込めませんでした。このツールで「ファイルに保存」したファイルを選んでください。'); return; }
+    if (!d.title) d.title = cleanFileName(f.name).slice(0, 40);   // 作品名のない古いファイルは、ファイル名を作品名にする
+    snapshot(); state = d; renderInputs(); clearResults();
+    toast(`「${f.name}」を読み込みました。`, true);
+  };
+  rd.onerror = () => alert('ファイルを読み込めませんでした。');
+  rd.readAsText(f);
+}
+
+/* ---- 結果の表示 ---- */
+function clearResults(){ lastResult = null; cutView.edit = ''; $('#results').innerHTML = ''; markStale(); }
+
+function colorOf(i){ return `hsl(${(i * 47 + 20) % 360},55%,80%)`; }
+
+function cw(s){ let w = 0; for (const ch of s) w += ch.charCodeAt(0) < 256 ? 0.58 : 1.0; return w; }
+
+// 中央の文字（部材名など）を、部材の大きさに合わせて入る大きさで置く。入らなければ null
+// 候補の中から、いちばん大きな文字で書けるものを選ぶ（同じくらいなら先の候補を優先）
+function centerLabel(w, h, choices, base, minFs){
+  let best = null;
+  for (const lines of choices) for (const rot of [false, true]){
+    const ww = rot ? h : w, hh = rot ? w : h;
+    const fs = Math.min(base, 0.9 * ww / Math.max(...lines.map(cw)), 0.85 * hh / (lines.length * 1.25));
+    if (fs >= minFs && (!best || fs > best.fs * 1.15)) best = {lines, rot, fs};
+  }
+  return best;
+}
+function labelSvg(cx, cy, lab, attrs){
+  const n = lab.lines.length, lh = lab.fs * 1.25;
+  const tr = lab.rot ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+  return `<g${tr} font-size="${lab.fs}" text-anchor="middle" ${attrs}>` +
+    lab.lines.map((t, i) => `<text x="${cx}" y="${cy - (n - 1) * lh / 2 + i * lh + lab.fs * 0.36}">${esc(t)}</text>`).join('') + '</g>';
+}
+// 寸法線（両端に矢印）と寸法の数字。x1===x2 なら縦向き（数字は90度回して書く）
+function dimSvg(x1, y1, x2, y2, label, fs, color, halo){
+  const v = x1 === x2, a = fs * 0.5, hw = fs * 0.2, lw = fs * 0.06;
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+  const tri = pts => `<polygon points="${pts.map(q => q.join(',')).join(' ')}" fill="${color}"/>`;
+  let g = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${lw}"/>`;
+  g += v ? tri([[x1, y1], [x1 - hw, y1 + a], [x1 + hw, y1 + a]]) + tri([[x2, y2], [x2 - hw, y2 - a], [x2 + hw, y2 - a]])
+         : tri([[x1, y1], [x1 + a, y1 - hw], [x1 + a, y1 + hw]]) + tri([[x2, y2], [x2 - a, y2 - hw], [x2 - a, y2 + hw]]);
+  const tr = v ? ` transform="rotate(-90 ${cx} ${cy})"` : '';
+  return g + `<text x="${cx}" y="${cy + fs * 0.36}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${color}" stroke="${halo}" stroke-width="${fs * 0.45}" stroke-linejoin="round" paint-order="stroke"${tr}>${esc(label)}</text>`;
+}
+
+// 部材1つ分の寸法と名前。上辺の内側に横の長さ、左辺の内側に縦の長さを書く
+function pieceDims(x, y, w, h, name, fill, base, minFs, grp){
+  const tw = fmt(w), th = fmt(h), gap = base * 0.2;
+  // 「同じ合板」の組の記号は、部材名の前に付ける（寸法の紺・切る順番の赤い丸がある、部材の角や辺から離すため）
+  const nm = (grp ? grp + ' ' : '') + (name.length > 12 ? name.slice(0, 11) + '…' : name);
+  const nameAt = (ix, iy, iw, ih) => {
+    const lab = iw > 0 && ih > 0 && centerLabel(iw, ih, [[nm]], base * 1.1, minFs);
+    return lab ? labelSvg(ix + iw / 2, iy + ih / 2, lab, 'fill="#222" font-weight="600"') : '';
+  };
+  // ふつうの部材：上辺と左辺に寸法線
+  const fd = Math.min(base, 0.7 * w / cw(tw), 0.7 * h / cw(th), 0.3 * h, 0.3 * w);
+  if (fd >= minFs){
+    const off = fd * 0.8;
+    return dimSvg(x + gap, y + off, x + w - gap, y + off, tw, fd, DIM, fill) +
+      dimSvg(x + off, y + h - gap, x + off, y + gap, th, fd, DIM, fill) +
+      nameAt(x + off * 2, y + off * 2, w - off * 2.4, h - off * 2.4);
+  }
+  // 細長い部材：長い方向は中央に寸法線、短い方の長さは端に数字だけ
+  const tall = h >= w, along = tall ? h : w, across = tall ? w : h, ta = tall ? th : tw, tc = tall ? tw : th;
+  const fs = Math.min(base, 0.85 * across / cw(tc), 0.25 * along);       // 短い辺の数字
+  const fl = Math.min(base, 0.6 * (along - fs * 2) / cw(ta), 0.6 * across);  // 長い辺の寸法
+  if (fs >= minFs * 0.75 && fl >= minFs * 0.75){
+    const s0 = fs * 1.5, mid = tall ? x + w / 2 : y + h / 2;
+    let g = tall
+      ? `<text x="${mid}" y="${y + fs * 1.05}" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${DIM}">${tc}</text>` + dimSvg(mid, y + h - gap, mid, y + s0, ta, fl, DIM, fill)
+      : `<text transform="translate(${x + fs * 1.05},${mid}) rotate(-90)" font-size="${fs}" font-weight="700" text-anchor="middle" fill="${DIM}">${tc}</text>` + dimSvg(x + s0, mid, x + w - gap, mid, ta, fl, DIM, fill);
+    return g;
+  }
+  // それでも入らないほど小さい部材：中央に「横×縦」
+  const lab = centerLabel(w, h, [[nm, `${tw}×${th}`], [`${tw}×${th}`]], base, minFs * 0.6);
+  return lab ? labelSvg(x + w / 2, y + h / 2, lab, `fill="${DIM}" font-weight="700"`) : '';
+}
+
+let svgSeq = 0;
+const DIM = '#1d3f8f';   // 寸法の色（紺）
+// 木取り図・画像の文字（画面の本体と同じ順番。画像に描くときは -apple-system が使えないので省く）
+const PNG_FONT = '"BIZ UDPGothic","BIZ UDPゴシック","Yu Gothic UI","游ゴシック UI","Hiragino Sans","Hiragino Kaku Gothic ProN","ヒラギノ角ゴ ProN","Meiryo","メイリオ",sans-serif';
+const SVG_FONT = PNG_FONT.replace(/"/g, "'");
+/* ---- 切る線の表示と「切らない線」（この画面の中だけで覚えておき、保存するデータには入れない）----
+   show：木取り図に切る線と番号を描くか
+   omit：合板ごとに選んだ切らない線（厚み・何枚目・寸法・部材の並びで見分けるので、計算し直しても同じ図なら残る）
+   edit：切らない線を選んでいる合板（"厚みの組の順番-何枚目"） */
+const cutView = {show: true, omit: new Map(), edit: ''};
+const sheetSig = (g, si, sh) => `${g.t}|${si}|${sh.st.L}x${sh.st.S}|` + sh.placed.map(p => [p.x, p.y, p.w, p.h].map(key6).join(',')).join(';');
+// 合板1枚の切る線。list：もとの線すべてと、その扱い／lines：お店で切る線（①から番号を振り直す）／home：切らない線の本数
+function cutsOf(res, g, si, sh){
+  const list = cutList(sh, cutView.omit.get(sheetSig(g, si, sh)), res.kerf);
+  let n = 0;
+  return {list, lines: list.filter(x => !x.off).map(x => ({...x, num: ++n})), home: list.filter(x => x.off === 'mine' || x.off === 'auto').length};
+}
+// 丸数字（51からは「51番」）
+const circ = n => n <= 20 ? String.fromCharCode(0x245F + n) : n <= 35 ? String.fromCharCode(0x3250 + n - 20) : n <= 50 ? String.fromCharCode(0x32B0 + n - 35) : n + '番';
+
+// lines：描く切る線（{c, num}）。edit のときは、もとの線すべて（{c, k, no, off}）を、もとの番号で描き、押せるようにする
+function sheetSvg(sh, colors, lines, edit){
+  const {st, placed} = sh;
+  const L = st.L, S = st.S, pad = L * 0.065;
+  const W = L + pad * 1.5, H = S + pad * 1.5, ox = pad, oy = pad;
+  const sw = Math.max(L / 900, 1), fs0 = L / 42;
+  const base = L / 52, minFs = L / 125;      // 部材の寸法の文字：ふつうの大きさ／これより小さいと読みにくい
+  const pid = 'h' + (svgSeq++);
+  let g = `<svg class="plan${edit ? ' editing' : ''}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" font-family="${SVG_FONT}">
+<defs><pattern id="${pid}" width="${L / 60}" height="${L / 60}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="${L / 60}" height="${L / 60}" fill="#f6f1e7"/><line x1="0" y1="0" x2="0" y2="${L / 60}" stroke="#d9cdb6" stroke-width="${sw}"/></pattern></defs>
+<rect width="${W}" height="${H}" fill="#fff"/>
+<rect x="${ox}" y="${oy}" width="${L}" height="${S}" fill="url(#${pid})" stroke="#333" stroke-width="${sw * 1.5}"/>`;
+  // 合板全体の寸法（外側）
+  const ty = oy - pad * 0.42, lx = ox - pad * 0.42;
+  g += `<line x1="${ox}" y1="${oy - pad * 0.1}" x2="${ox}" y2="${ty - fs0 * 0.4}" stroke="${DIM}" stroke-width="${sw * 0.7}"/><line x1="${ox + L}" y1="${oy - pad * 0.1}" x2="${ox + L}" y2="${ty - fs0 * 0.4}" stroke="${DIM}" stroke-width="${sw * 0.7}"/>`;
+  g += `<line x1="${ox - pad * 0.1}" y1="${oy}" x2="${lx - fs0 * 0.4}" y2="${oy}" stroke="${DIM}" stroke-width="${sw * 0.7}"/><line x1="${ox - pad * 0.1}" y1="${oy + S}" x2="${lx - fs0 * 0.4}" y2="${oy + S}" stroke="${DIM}" stroke-width="${sw * 0.7}"/>`;
+  g += dimSvg(ox, ty, ox + L, ty, fmt(L), fs0, DIM, '#fff');
+  g += dimSvg(lx, oy + S, lx, oy, fmt(S), fs0, DIM, '#fff');
+  g += `<text x="${ox + L}" y="${oy + S + pad * 0.42}" font-size="${fs0 * 0.8}" text-anchor="end" fill="#8a5a2b" font-weight="700">木目の方向（合板の長辺） →</text>`;
+
+  for (const p of placed){
+    const x = ox + p.x, y = oy + p.y, it = p.it, fill = colors.get(it.pid);
+    g += `<rect x="${x}" y="${y}" width="${p.w}" height="${p.h}" fill="${fill}" stroke="#333" stroke-width="${sw}"/>`;
+    if (it.dir !== 'free'){
+      for (const f of [0.35, 0.65]){
+        g += `<line x1="${x + p.w * 0.12}" y1="${y + p.h * f}" x2="${x + p.w * 0.94}" y2="${y + p.h * f}" stroke="#8a5a2b" stroke-opacity=".25" stroke-width="${sw * 0.8}"/>`;
+      }
+    }
+    // 上辺・左辺の内側に、その辺の長さを書く（入らないほど小さい部材は、中央に「横×縦」でまとめて書く）
+    g += pieceDims(x, y, p.w, p.h, it.name, fill, base, minFs, it.g);
+  }
+  // 切る線（赤い点線）と切る順番。選んでいる間は、切らない線を灰色で描く（光る線・押せる太い透明の線は、選んでいる間だけ）
+  const r = L / 120;
+  const marks = [];    // 置いた丸い番号の位置（重ならないように、線の終わり → 始め → 途中の順で空いている所に置く）
+  let glow = '', hit = '';
+  const ln = ['', ''], dots = ['', ''];     // [切らない線, 切る線]（切らない線を下に、切る線を上に重ねる）
+  for (const it of lines){
+    const c = it.c, off = edit && it.off, col = !off ? '#d6281b' : off === 'mine' ? '#8f8475' : '#c9c0b2', dc = edit ? ` data-cut="${it.k}"` : '';
+    const seg = a => c.o === 'h' ? `<line x1="${ox + c.from}" y1="${oy + c.pos}" x2="${ox + c.to}" y2="${oy + c.pos}"${dc} ${a}/>`
+                                  : `<line x1="${ox + c.pos}" y1="${oy + c.from}" x2="${ox + c.pos}" y2="${oy + c.to}"${dc} ${a}/>`;
+    const len = c.to - c.from;
+    const spots = [c.to - r * 1.3, c.from + r * 1.3, ...[0.5, 0.25, 0.75].map(f => c.from + len * f)].filter(t => t >= c.from && t <= c.to);
+    const at = t => c.o === 'h' ? [ox + t, oy + c.pos] : [ox + c.pos, oy + t];
+    const free = t => { const [x, y] = at(t); return marks.every(([mx, my]) => Math.hypot(mx - x, my - y) >= r * 2.1); };
+    const [bx, by] = at(spots.find(free) ?? spots[0] ?? (c.from + c.to) / 2);
+    marks.push([bx, by]);
+    const layer = off ? 0 : 1;
+    ln[layer] += seg(`stroke="${col}" stroke-width="${sw * (off ? 1.1 : 1.4)}" stroke-dasharray="${L / 100} ${L / 200}"`);
+    dots[layer] += `<circle cx="${bx}" cy="${by}" r="${r}"${dc} ${off ? `fill="#fff" stroke="${col}" stroke-width="${sw * 1.2}"` : 'fill="#d6281b"'}/>`
+      + `<text x="${bx}" y="${by + r * 0.38}" font-size="${r * 1.15}" text-anchor="middle"${dc} fill="${off ? col : '#fff'}" font-weight="bold">${edit ? it.no : it.num}</text>`;
+    if (edit){
+      glow += seg(`class="glow" stroke="#ffc400" stroke-width="${sw * 6}" stroke-linecap="round" pointer-events="none"`)
+        + `<circle class="glow" cx="${bx}" cy="${by}" r="${r * 1.5}" fill="#ffc400"${dc} pointer-events="none"/>`;
+      hit += seg(`stroke="#000" stroke-opacity="0" stroke-width="${L / 45}" pointer-events="stroke"`);
+    }
+  }
+  return g + glow + hit + ln.join('') + dots.join('') + '</svg>';
+}
+
+function pct(a, b){ return b > 0 ? (a / b * 100).toFixed(1) : '0.0'; }
+const HOWTO_READ = '部材の上辺・左辺の内側にある紺色の数字が、その辺の長さ（mm）です。部材の中の細い線は、木目の向きを指定した部材です。';
+const HOWTO_CUT = '赤い点線が切る線、丸い番号が切る順番の目安です。';
+const HOWTO_HIDDEN = 'いまは、切る線と番号を表示していません（「📋 まとめ」で切り替えられます）。';
+const PRINT_BAR = `<div class="actions no-print"><button type="button" class="primary" data-print>📄 A4のカット依頼書をPDF保存・印刷</button>
+  <span class="hint" style="margin:0">すべての木取り図をA4横向きの用紙にまとめます。PDFにするときは、印刷画面の送り先（プリンター）で「PDFに保存」を選んでください。</span></div>`;
+const DIR_TEXT = {free: '指定なし（回転可）', A: '辺Aを木目に沿わす', B: '辺Bを木目に沿わす'};
+// 「同じ合板」の組の記号（部材名の前に付ける）と、組を使っているかどうか
+const grpMark = g => g ? `<b class="grp">${g}</b>` : '';
+const usesGroups = res => res.groups.some(g => g.sheets.some(sh => sh.placed.some(p => p.it.g)));
+// 切った端から測れず、「残り」の寸法になる部材（部材だけでぴったり埋まる列など）の案内
+const badNote = sh => sh.bad && sh.bad.length ? `この合板では、${[...new Set(sh.bad.map(p => esc(p.it.name)))].join('・')}の寸法を、切った端から測れないところがあります（部材だけでぴったり埋まる列のため）。最後に残った部分がその部材になるので、刃幅の分だけ寸法がずれることがあります。切る前に寸法を確かめてください。` : '';
+const GRP_READ = '部材名の前の記号（●▲など）は「同じ合板」の組で、同じ記号の部材はこの1枚から切り出します。';
+
+/* ---- A4のカット依頼書（印刷・PDF用のページ）---- */
+const CREDIT = 'KIDORU Ver.1.14 / by YAGU-LAB';
+const PP_CREDIT = '<div class="pp-credit"><b>KIDORU</b> Ver.1.14 / by YAGU-LAB</div>';
+function printSheets(res, colors){
+  const total = res.groups.reduce((t, g) => t + g.count, 0);
+  const pages = total + 1;
+  const d = ymd('/'), pj = state.title.trim();
+  const head = (no, title) => `<div class="pp-head"><b>${title}</b><span>${pj ? esc(pj) + ' ・ ' : ''}${d} ・ ${no} / ${pages}ページ</span></div>`;
+  // 合板ごとの切る線（お店で切らない線を選んでいれば、表紙と各ページに書き添える）
+  const cvs = res.groups.map(g => g.sheets.map((sh, si) => cutsOf(res, g, si, sh)));
+  const omitted = cutView.show && cvs.some(a => a.some(cv => cv.home));
+  // 表紙：買う合板と、切り出す部材の一覧
+  const grouped = usesGroups(res);
+  let buy = '', list = '', n = 0;
+  for (const g of res.groups){
+    const by = new Map();
+    for (const s of g.sheets){ const k = s.st.id; if (!by.has(k)) by.set(k, {st: s.st, n: 0}); by.get(k).n++; }
+    for (const v of by.values()) buy += `<tr><td>${fmt(g.t)}mm</td><td>${fmt(v.st.L)} × ${fmt(v.st.S)}mm</td><td class="r"><b>${v.n}枚</b></td></tr>`;
+    const parts = new Map();
+    for (const s of g.sheets) for (const p of s.placed){
+      const k = p.it.pid; if (!parts.has(k)) parts.set(k, {it: p.it, n: 0}); parts.get(k).n++;
+    }
+    for (const v of parts.values()){
+      list += `<tr><td class="r">${++n}</td><td><i class="sw" style="background:${colors.get(v.it.pid)}"></i>${esc(v.it.name)}</td><td>${fmt(g.t)}mm</td>
+        <td>${fmt(v.it.a)} × ${fmt(v.it.b)}mm</td><td class="r"><b>${v.n}枚</b></td><td>${DIR_TEXT[v.it.dir] || ''}</td>${grouped ? `<td class="c">${grpMark(v.it.g) || '－'}</td>` : ''}</tr>`;
+    }
+  }
+  let h = `<div id="printArea"><div class="pp-stale">⚠ この木取り図は、入力内容を変更する前の古い内容です。</div>
+  <section class="pp">${head(1, '合板カット依頼書（木取り図）')}
+    <h1 class="pp-title">${pj ? `${esc(pj)}<small>合板カット依頼書</small>` : '合板カット依頼書'}</h1>
+    <div class="pp-who"><span>お名前</span><span>ご連絡先</span><span>受取日</span></div>
+    <div class="pp-cols">
+      <div><h2>ご用意いただく合板</h2>
+        <table class="pp-t"><tr><th>厚み</th><th>サイズ（長辺×短辺）</th><th class="r">枚数</th></tr>${buy}
+        <tr class="tot"><td colspan="2">合計</td><td class="r"><b>${total}枚</b></td></tr></table>
+        <h2>カットについてのお願い</h2>
+        <ul class="pp-notes">
+          <li>寸法はすべて<b>仕上がり寸法（mm）</b>です。</li>
+          <li>刃幅（切りしろ）<b>${fmt(res.kerf)}mm</b> を見込んで配置しています。</li>
+          <li>切る位置は、<b>切った端から部材の寸法を測って</b>決めてください。刃幅の誤差は端材の側に出ます。</li>
+          <li>図の横方向が合板の長辺（<b>木目の方向</b>）です。</li>
+          <li>各部材の<b>上辺・左辺の内側の数字</b>が、その辺の長さです。</li>
+          ${cutView.show ? '<li><b>赤い点線</b>が切る線、<b>丸い番号</b>が切る順番の目安です。</li>' : '<li>図は部材の配置と寸法を示したもので、<b>切る線は描いていません</b>。</li>'}
+          ${omitted ? '<li>赤い点線のない部材の境目は、<b>切らずに</b>お渡しください（持ち帰って自分で切ります）。</li>' : ''}
+          <li>残った部分（斜線）は端材です。</li>
+          ${grouped ? '<li>記号（●▲など）が同じ部材は、色や木目をそろえるため、<b>同じ1枚の合板</b>から切り出します。</li>' : ''}
+        </ul></div>
+      <div><h2>切り出す部材の一覧</h2>
+        <table class="pp-t"><tr><th class="r">No</th><th>部材名</th><th>厚み</th><th>寸法（辺A×辺B）</th><th class="r">枚数</th><th>木目の向き</th>${grouped ? '<th class="c">同じ合板</th>' : ''}</tr>${list}</table></div>
+    </div>
+  ${PP_CREDIT}</section>`;
+  // 2ページ目から：合板1枚ごとの木取り図
+  let no = 1;
+  res.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => {
+    no++;
+    const cv = cvs[gi][si], home = cutView.show && cv.home;
+    const rows = new Map();
+    for (const p of sh.placed){
+      const k = `${p.it.pid}|${p.w}|${p.h}`;
+      if (!rows.has(k)) rows.set(k, {it: p.it, w: p.w, h: p.h, n: 0}); rows.get(k).n++;
+    }
+    const items = [...rows.values()].map(v => `<div class="pp-item"><span class="ck"></span><i class="sw" style="background:${colors.get(v.it.pid)}"></i>
+      <span class="nm">${grpMark(v.it.g)}${esc(v.it.name)}</span><span class="sz">横${fmt(v.w)} × 縦${fmt(v.h)}</span><b>${v.n}枚</b></div>`).join('');
+    const bad = badNote(sh);
+    const svgH = Math.max(100, 150 - Math.ceil(rows.size / 3) * 8 - (home ? 6 : 0));   // 部材の一覧や注記が長いときは図を少し小さくして1ページに収める
+    h += `<section class="pp">${head(no, `<span class="sheetno">${sheetNo(no - 1)}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（${fmt(g.t)}mmの全${g.count}枚中）`)}
+      <div class="pp-sub">合板 <b>${fmt(sh.st.L)} × ${fmt(sh.st.S)}mm</b> ・ カット ${cv.lines.length}回 ・ 刃幅 ${fmt(res.kerf)}mm ・ 図の横方向＝長辺（木目の方向）${home ? ' ・ <b>赤い点線のない境目は、切らずにお渡しください</b>' : ''}</div>
+      <div class="pp-svg" style="height:${svgH}mm">${sheetSvg(sh, colors, cutView.show ? cv.lines : [], false)}</div>
+      <div class="pp-items">${items}</div>
+      ${bad ? `<div class="pp-bad">⚠ ${bad}</div>` : ''}
+    ${PP_CREDIT}</section>`;
+  }));
+  return h + '</div>';
+}
+// 部材の色（計算したときの部材の並びで決め、あとで表示を切り替えても変わらないようにする）
+let lastColors = null;
+// 印刷用のページを、最新の作品名で作り直す（ブラウザのメニューから印刷したときも使われる）
+function buildPrintArea(){
+  const old = $('#printArea'); if (old) old.remove();
+  if (lastResult && lastResult.groups.length) $('#results').insertAdjacentHTML('beforeend', printSheets(lastResult, lastColors));
+}
+// 印刷（PDF保存）。PDFのファイル名の候補になるよう、一時的にページの題名を変える
+const APP_TITLE = document.title;
+window.addEventListener('beforeprint', () => { buildPrintArea(); document.title = fileNames.pdf(); });
+window.addEventListener('afterprint', () => { document.title = APP_TITLE; });
+function printSheetsNow(){
+  if (okToOutput()) window.print();
+}
+
+function renderResults(res){
+  const box = $('#results');
+  let h = '';
+  if (res.errors.length) h += res.errors.map(m => `<div class="msg err">⚠ ${esc(m)}</div>`).join('');
+  if (res.warnings.length) h += res.warnings.map(m => `<div class="msg warn">ℹ ${esc(m)}</div>`).join('');
+  if (!res.groups.length){
+    box.innerHTML = h || '<div class="msg warn">計算できる内容がありませんでした。</div>';
+    return;
+  }
+  h += summaryCard(res);
+  res.groups.forEach((g, gi) => g.sheets.forEach((sh, si) => { h += sheetCard(res, gi, si); }));
+  h += `<div class="card no-print endbar">${PRINT_BAR}</div>`;
+  box.innerHTML = h;
+}
+// まとめ（表・切る線の表示の切り替え・印刷）。カット回数は、お店で切る線の数
+function summaryCard(res){
+  let totSheets = 0, totPart = 0, totSheet = 0, totCuts = 0, omitted = false;
+  let rows = '', extra = '';
+  for (const g of res.groups){
+    const by = new Map();
+    for (const s of g.sheets){
+      const key = s.st.id; if (!by.has(key)) by.set(key, {st: s.st, n: 0}); by.get(key).n++;
+    }
+    const detail = [...by.values()].map(v => `${fmt(v.st.L)}×${fmt(v.st.S)}mm を ${v.n}枚`).join('<br>');
+    let cuts = 0;
+    g.sheets.forEach((sh, si) => { const cv = cutsOf(res, g, si, sh); cuts += cv.lines.length; if (cv.home) omitted = true; });
+    rows += `<tr><td><b>${fmt(g.t)}mm</b></td><td><b>${g.count}枚</b></td><td>${detail}</td><td>${g.partCount}個</td><td>${pct(g.partArea, g.sheetArea)}%</td><td>${cuts}回</td></tr>`;
+    totSheets += g.count; totPart += g.partArea; totSheet += g.sheetArea; totCuts += cuts;
+    if (g.extra) extra += `<div class="msg warn">ℹ 「同じ合板」の指定のため、厚み ${fmt(g.t)}mm の合板が${g.extra}枚増えています（指定しない場合は${g.count - g.extra}枚）。</div>`;
+  }
+  return `<section class="card" id="sumcard"><h2>📋 まとめ</h2>
+    <p class="hint">刃幅（チップソー）${fmt(res.kerf)}mm で計算しました。合板の枚数がいちばん少なく、枚数が同じなら合板の合計の大きさが小さく（余りが少なく）、それも同じなら切る回数が少なくなる配置を選んでいます。</p>
+    <div style="overflow-x:auto"><table class="sum"><tr><th>厚み</th><th>必要な合板</th><th>内訳（買うサイズ）</th><th>部材の数</th><th>歩留まり</th><th>カット回数</th></tr>${rows}
+    ${res.groups.length > 1 ? `<tr><td><b>合計</b></td><td><b>${totSheets}枚</b></td><td></td><td></td><td>${pct(totPart, totSheet)}%</td><td>${totCuts}回</td></tr>` : ''}
+    </table></div>${extra}
+    <p class="hint" style="margin-top:8px"><span class="sent">※歩留まり＝合板の面積のうち、部材として使える割合です。</span><span class="sent">カット回数は、図の配置を直線カットで、部材が寸法どおりになるように切り分けるときの、いちばん少ない回数の目安です。</span>${omitted ? '<span class="sent">切らない線を選んだ合板は、その線を除いた回数です。</span>' : ''}</p>
+    <div class="cutsw no-print"><label><input type="checkbox" role="switch" data-showcuts${cutView.show ? ' checked' : ''}>木取り図に、切る線と番号を表示する</label>
+      <span class="hint">外すと、部材の配置と寸法だけの図になります（画像やA4のカット依頼書も同じです）。</span></div>
+    ${PRINT_BAR}
+  </section>`;
+}
+// 合板1枚の木取り図のカード（gi：厚みの組の順番、si：その組の何枚目）
+function sheetCard(res, gi, si){
+  const g = res.groups[gi], sh = g.sheets[si], key = `${gi}-${si}`, colors = lastColors;
+  const no = sheetNo(res.groups.slice(0, gi).reduce((t, x) => t + x.sheets.length, 0) + si + 1);
+  const cv = cutsOf(res, g, si, sh), editing = cutView.edit === key;
+  const used = sh.placed.reduce((t, p) => t + p.w * p.h, 0);
+  const cnt = new Map();
+  for (const p of sh.placed){
+    const k = p.it.pid;
+    if (!cnt.has(k)) cnt.set(k, {it: p.it, n: 0}); cnt.get(k).n++;
+  }
+  const bad = badNote(sh);
+  const legend = [...cnt.values()].map(v => `<span><i style="background:${colors.get(v.it.pid)}"></i>${grpMark(v.it.g)}${esc(v.it.name)}（A${fmt(v.it.a)}×B${fmt(v.it.b)}）×${v.n}</span>`).join('');
+  const howto = HOWTO_READ + (cutView.show ? HOWTO_CUT : HOWTO_HIDDEN) + (usesGroups(res) ? GRP_READ : '');
+  return `<section class="card sheetcard${editing ? ' editing' : ''}" data-sheet="${key}">
+    <h3><span class="sheetno">${no}</span>厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中）</h3>
+    <div class="meta">合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm ・ 歩留まり ${pct(used, sh.st.L * sh.st.S)}% ・ カット&nbsp;${cv.lines.length}回${cv.home ? `（お店で切らない線 ${cv.home}本を除く）` : ''} ・ 図の横方向が合板の長辺（木目の方向）です。${howto}</div>
+    ${sheetSvg(sh, colors, editing ? cv.list : cutView.show ? cv.lines : [], editing)}
+    <div class="legend">${legend}</div>
+    ${bad ? `<div class="msg warn">⚠ ${bad}</div>` : ''}
+    ${editing ? cutPicker(cv) : `<div class="btns no-print"><button type="button" class="small" data-png="${key}" data-no="${no}"
+      data-cap="${no} ／ 厚み ${fmt(g.t)}mm ／ ${si + 1}枚目（全${g.count}枚中） ／ 合板 ${fmt(sh.st.L)}×${fmt(sh.st.S)}mm">🖼 この図を画像で保存</button>${cutView.show && sh.cuts.length ? '<button type="button" class="small" data-cutedit>✂ 切らない線を選ぶ</button>' : ''}</div>`}
+  </section>`;
+}
+// 切らない線を選ぶ欄（下の番号は、図の線の番号と同じ。押すたびに「切る」と「切らない」が切り替わる）
+function cutPicker(cv){
+  const what = x => x.off === 'mine' ? '切らない線' : x.off === 'join' ? `${circ(x.by)}とつながって一緒に切れる線` : x.off ? '一緒に外れた線' : 'お店で切る線';
+  const chips = cv.list.map(x => `<button type="button" data-cut="${x.k}"${x.off && x.off !== 'mine' ? ' class="auto"' : ''} aria-pressed="${x.off === 'mine'}" title="${circ(x.no)}：${what(x)}" aria-label="${circ(x.no)}の線（${what(x)}）">${x.no}</button>`).join('');
+  return `<div class="cutpick no-print">
+    <p class="hint">お店で<b>切らない線</b>（持ち帰って自分で切る線など）を選んでください。図の線や番号、または下の番号を押すたびに、「切る」と「切らない」が切り替わります。選び終わると、お店で切る線に①から番号を振り直します。</p>
+    <div class="chips" role="group" aria-label="切る線の番号">${chips}</div>
+    <div class="cutkey"><span><i></i>お店で切る線</span><span><i class="mine"></i>切らない線</span>${cv.list.some(x => x.off === 'auto' || x.off === 'join') ? '<span><i class="auto"></i>一緒に変わった線（押すと理由が出ます）</span>' : ''}</div>
+    <div class="actions"><button type="button" class="primary small" data-cutdone>✓ 選び終わる</button>
+      <button type="button" class="small" data-cutreset${cv.list.some(x => x.off === 'mine') ? '' : ' disabled'}>すべて戻す</button></div>
+  </div>`;
+}
+// 切る線の表示が変わったときに、まとめと木取り図を描き直す（keys：描き直す合板。無ければすべて）。
+// 上の方の高さが変わっても、見ている場所（anchor）がずれないようにする
+function redrawCuts(keys, anchor, focusSel){
+  const box = $('#results'), a = box.querySelector(anchor), top0 = a ? a.getBoundingClientRect().top : 0;
+  box.querySelectorAll('.sheetcard').forEach(c => {
+    if (keys && !keys.includes(c.dataset.sheet)) return;
+    const [gi, si] = c.dataset.sheet.split('-').map(Number);
+    c.outerHTML = sheetCard(lastResult, gi, si);
+  });
+  const sum = $('#sumcard'); if (sum) sum.outerHTML = summaryCard(lastResult);
+  const b = box.querySelector(anchor);
+  if (a && b) window.scrollBy(0, b.getBoundingClientRect().top - top0);
+  const f = focusSel && box.querySelector(focusSel); if (f) f.focus({preventScroll: true});
+}
+const cardSel = key => `.sheetcard[data-sheet="${key}"]`;
+const sheetAt = key => { const [gi, si] = key.split('-').map(Number), g = lastResult.groups[gi]; return {g, si, sh: g.sheets[si]}; };
+function showCuts(on){
+  cutView.show = on; cutView.edit = '';
+  redrawCuts(null, '#sumcard', '#sumcard [data-showcuts]');
+  toast(on ? '木取り図に、切る線と番号を表示しました。' : '切る線と番号を隠しました。木取り図は、部材の配置と寸法だけになります。', false);
+}
+function editCuts(key){
+  const prev = cutView.edit;
+  cutView.edit = key;
+  redrawCuts([prev, key], cardSel(key), cardSel(key) + ' .chips button');
+}
+function endEditCuts(){
+  const key = cutView.edit; if (!key) return;
+  cutView.edit = '';
+  redrawCuts([key], cardSel(key), cardSel(key) + ' [data-cutedit]');
+  const {g, si, sh} = sheetAt(key);
+  if (cutsOf(lastResult, g, si, sh).home) toast('お店で切る線に、①から番号を振り直しました。', false);
+}
+function resetCuts(){
+  const key = cutView.edit; if (!key) return;
+  const {g, si, sh} = sheetAt(key);
+  cutView.omit.delete(sheetSig(g, si, sh));
+  redrawCuts([key], cardSel(key), cardSel(key) + ' .chips button');
+  toast('この合板の切らない線を、すべて元に戻しました。', false);
+}
+// 線を1本「切る」⇔「切らない」に切り替える。一緒に変わった線があれば知らせる
+function toggleCut(key, k, fromChip){
+  const {g, si, sh} = sheetAt(key), sig = sheetSig(g, si, sh);
+  const before = cutsOf(lastResult, g, si, sh).list, it = before.find(x => x.k === k);
+  if (!it) return;
+  if (it.off === 'join'){ toast(`${circ(it.no)}の線は、${circ(it.by)}の線とつながって、一緒に切れます（選んだ線を戻すと、元に戻ります）。`, false); return; }
+  if (it.off === 'auto'){ toast(`${circ(it.no)}の線は、選んだ「切らない線」があるため、お店では切れなくなっています。選んだ線を戻すと、元に戻ります。`, false); return; }
+  const set = new Set(cutView.omit.get(sig));
+  if (set.has(k)) set.delete(k); else set.add(k);
+  if (set.size) cutView.omit.set(sig, set); else cutView.omit.delete(sig);
+  const after = cutsOf(lastResult, g, si, sh).list, nums = xs => xs.map(x => circ(x.no)).join('・'), msg = [];
+  const lost = after.filter((x, i) => x.off === 'auto' && before[i].off !== 'auto');
+  const back = after.filter((x, i) => !x.off && (before[i].off === 'auto' || before[i].off === 'join'));
+  if (lost.length) msg.push(`${nums(lost)}の線も、このままでは切れなくなるため、一緒に切らない線になりました。`);
+  const joined = after.filter((x, i) => x.off === 'join' && before[i].off !== 'join');
+  if (joined.length) msg.push(`${nums(joined)}の線は、${joined.map(x => circ(x.by)).join('・')}の線と${joined.length > 1 ? 'それぞれ' : ''}つながって、一緒に切れるようになりました。`);
+  if (back.length) msg.push(`${nums(back)}の線も、元に戻りました。`);
+  redrawCuts([key], cardSel(key), fromChip ? `${cardSel(key)} .chips [data-cut="${k}"]` : '');
+  if (msg.length) toast(msg.join(''), false);
+}
+
+// 木取り図を PNG 画像にする（上に見出しを入れる）
+function pngBlob(key, caption){
+  return new Promise((resolve, reject) => {
+    const {g, si, sh} = sheetAt(key);
+    const svg = new DOMParser().parseFromString(sheetSvg(sh, lastColors, cutView.show ? cutsOf(lastResult, g, si, sh).lines : [], false), 'image/svg+xml').documentElement;
+    const vb = svg.viewBox.baseVal, scale = 2400 / vb.width;
+    const w = Math.round(vb.width * scale), h = Math.round(vb.height * scale), top = 90;
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], {type: 'image/svg+xml;charset=utf-8'}));
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h + top;
+      const cx = cv.getContext('2d');
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      // 見出しは右上の「KIDORU…」に重ならないよう、長いとき（作品名が長いときなど）は文字を小さくする
+      cx.font = `24px ${PNG_FONT}`;
+      const room = w - 48 - cx.measureText(CREDIT).width - 40 - 48;
+      let fs = 40;
+      cx.font = `bold ${fs}px ${PNG_FONT}`;
+      while (fs > 24 && cx.measureText(caption).width > room){ fs -= 2; cx.font = `bold ${fs}px ${PNG_FONT}`; }
+      cx.fillStyle = '#2b2620';
+      cx.fillText(caption, 48, 62, room);       // それでも入らないときは、横幅を詰めて収める
+      cx.fillStyle = '#94866f'; cx.font = `24px ${PNG_FONT}`; cx.textAlign = 'right';
+      cx.fillText(CREDIT, w - 48, 60); cx.textAlign = 'left';
+      cx.drawImage(img, 0, top, w, h);
+      URL.revokeObjectURL(url);
+      cv.toBlob(b => b ? resolve(b) : reject(new Error('toBlob')), 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+    img.src = url;
+  });
+}
+async function savePng(b){
+  if (!okToOutput()) return;
+  const pj = state.title.trim();
+  try {
+    const saved = await saveAs({def: fileNames.png(b.dataset.no), ext: '.png', mime: 'image/png', desc: '画像（PNG）', title: '木取り図を画像で保存',
+      makeBlob: () => pngBlob(b.dataset.png, (pj ? pj + ' ／ ' : '') + b.dataset.cap)});
+    if (saved) toast(`「${saved}」を保存しました。`, false);
+  } catch (e) {
+    alert('画像を作れませんでした。「A4のカット依頼書をPDF保存・印刷」をお使いください。');
+  }
+}
+
+function calcAndShow(){
+  const btn = $('#btnCalc');
+  btn.disabled = true; btn.textContent = '計算中…';
+  setTimeout(() => {
+    try {
+      lastResult = compute(state);
+      calcSig = inputSig();
+      lastColors = new Map(state.parts.map((p, i) => [p.id, colorOf(i)]));
+      cutView.edit = '';
+      renderResults(lastResult);
+      const r = $('#results'); if (r.firstChild) r.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (e) {
+      lastResult = null;
+      $('#results').innerHTML = '<div class="msg err">⚠ 計算中に問題が起きました。入力内容を確認して、もう一度お試しください。</div>';
+    }
+    btn.disabled = false;
+    markStale();
+  }, 30);
+}
+
+/* ---- 起動 ---- */
+/* ---- 端末に合わせた「アプリとして使う」案内 ---- */
+const DEVICE = (() => {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';   // 最近のiPadはMacのふりをするので、タッチ操作の有無で見分ける
+  return /Android/i.test(ua) ? 'android' : 'pc';
+})();
+const BROWSER = /Firefox\//.test(navigator.userAgent) ? 'firefox'
+  : /Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent) ? 'chromium'
+  : /Safari\//.test(navigator.userAgent) ? 'safari' : '';
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function showDev(dev){
+  document.querySelectorAll('.devtabs [data-dev]').forEach(b => { const on = b.dataset.dev === dev; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  document.querySelectorAll('.devpanel').forEach(p => p.classList.toggle('on', p.dataset.dev === dev));
+}
+function setupDevGuide(){
+  if (DEVICE === 'pc' && BROWSER){ const li = document.querySelector(`.devpanel[data-dev="pc"] [data-br="${BROWSER}"]`); if (li) li.classList.add('mine'); }
+  $('#devNote').hidden = !isInstalled();
+  showDev(DEVICE);
+}
+function openDataDlg(toApp){
+  const dlg = $('#dataDlg');
+  dlg.showModal();
+  const body = dlg.querySelector('.dlg-body');
+  body.scrollTop = toApp ? $('#appSec').offsetTop - 12 : 0;
+}
+// Chrome・Edge・Androidでは、ボタン1つでインストールできる（ブラウザが対応しているときだけボタンを出す）
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  document.querySelectorAll('[data-install]').forEach(b => { b.hidden = false; });
+});
+async function installApp(){
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice.catch(() => null);
+  installEvt = null;
+  document.querySelectorAll('[data-install]').forEach(b => { b.hidden = true; });
+}
+window.addEventListener('appinstalled', () => toast('KIDORUをアプリとして追加しました。', false));
+
+// 「データについて」から、このブラウザに保存した入力内容を消す
+function wipeStored(){
+  if (!confirm('KIDORUが覚えている入力内容（作品名・合板・部材のリスト）をすべて消しますか？\n\n残しておきたい場合は、先に「💾 ファイルに保存」をしてください。')) return;
+  snapshot();
+  state = emptyState();
+  renderInputs(); clearResults();
+  try { localStorage.removeItem(STORE_KEY); } catch (e) { /* 何もしない */ }
+  $('#dataDlg').close();
+  toast('覚えていた入力内容を消しました。', true);
+}
+
+(function init(){
+  state = load();
+  renderInputs();
+  bindInputs();
+  setupDevGuide();
+  // ホームページとして公開したときだけ、電波がなくても開けるしくみ（sw.js）を使う。パソコンでファイルを直接開いたときは何もしない
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* 使えない環境ではふつうのページとして動く */ }));
+  }
+})();
+</script>
+<!-- PWA 利用状況の計測コード（pwa-stats-viewer.html で生成） -->
+<script>
+(function () {
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbwC8qFNVXpfQzGnwSyqs3yW9l7vbIZWEKcmnMcwYNLqTm2iw91gc2cvnvgjsaN2RgR7bg/exec';
+  var TOKEN = '4l2n49670q0j480f385l';
+  var APP = 'kidoru';
+  // 保存の名前は KIDORU 専用（同じ公開先にあるほかのアプリの保存分と混ざらないように）
+  var KQ = 'kidoru.stats.queue', KD = 'kidoru.stats.id', KOFF = 'kidoru.stats.off';
+  var ls;
+  try { ls = window.localStorage; ls.setItem('kidoru.stats.test', '1'); ls.removeItem('kidoru.stats.test'); } catch (e) { return; }
+  // 以前の名前（pwaStats.〜）で残っている端末の番号札・「数えない」設定・まだ送っていない記録を、新しい名前に引き継ぐ
+  [['pwaStats.queue', KQ], ['pwaStats.id', KD], ['pwaStats.off', KOFF]].forEach(function (k) {
+    var v = ls.getItem(k[0]);
+    if (v === null) return;
+    if (ls.getItem(k[1]) === null) ls.setItem(k[1], v);
+    ls.removeItem(k[0]);
+  });
+
+  function load() { try { var q = JSON.parse(ls.getItem(KQ) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } }
+  function save(q) { try { ls.setItem(KQ, JSON.stringify(q.slice(-300))); } catch (e) {} }
+  function rid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+  }
+  function osName() {
+    var ua = navigator.userAgent || '';
+    if (navigator.webdriver || /bot|crawl|spider|headless|lighthouse|preview/i.test(ua)) return 'bot';
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+    if (/Android/.test(ua)) return 'Android';
+    if (/Windows/.test(ua)) return 'Windows';
+    if (/Macintosh/.test(ua)) return 'Mac';
+    if (/CrOS/.test(ua)) return 'ChromeOS';
+    if (/Linux|X11/.test(ua)) return 'Linux';
+    return 'other';
+  }
+
+  // 端末ごとの番号札（このブラウザの中にだけ保存。名前などは入らない）
+  var did = ls.getItem(KD);
+  if (!did) { did = rid(); ls.setItem(KD, did); }
+  var os = osName();
+  var home = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var ref = '', inner = false;
+  try {
+    if (document.referrer) {
+      var u = new URL(document.referrer);
+      ref = u.origin + u.pathname;
+      var base = location.pathname.replace(/[^\/]*$/, '');
+      inner = u.origin === location.origin && u.pathname.indexOf(base) === 0;
+    }
+  } catch (e) {}
+
+  function add(kind) {
+    var q = load();
+    q.push({ e: rid(), t: Date.now(), a: APP, v: kind, d: did, o: os, s: home ? 1 : 0, n: navigator.onLine ? 1 : 0, i: inner ? 1 : 0,
+      r: ref, p: location.origin + location.pathname, u: os === 'other' ? (navigator.userAgent || '').slice(0, 300) : '' });
+    save(q);
+  }
+
+  // ?stats=me で、この端末を数えないようにする（?stats=on で元に戻す）
+  var cmd = '';
+  try { cmd = new URLSearchParams(location.search).get('stats') || ''; } catch (e) {}
+  if (cmd === 'me') { ls.setItem(KOFF, '1'); add('me'); setTimeout(function () { alert('この端末は、利用状況に数えないようにしました。'); }, 300); }
+  else if (cmd === 'on') { ls.removeItem(KOFF); add('notme'); setTimeout(function () { alert('この端末を、また利用状況に数えるようにしました。'); }, 300); }
+  else if (!ls.getItem(KOFF)) add('open');
+
+  // ためておいた記録を送る（電波がないときは、次に開いたときに送る）
+  var busy = false;
+  function flush() {
+    if (busy || navigator.onLine === false) return;
+    var batch = load().slice(0, 50);
+    if (!batch.length) return;
+    busy = true;
+    fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ k: TOKEN, ev: batch }) })
+      .then(function () {
+        var sent = {};
+        batch.forEach(function (x) { sent[x.e] = 1; });
+        save(load().filter(function (x) { return !sent[x.e]; }));
+        busy = false;
+        if (load().length) flush();
+      })
+      .catch(function () { busy = false; });
+  }
+  flush();
+  window.addEventListener('online', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') flush(); });
+})();
+</script>
+</body>
+</html>
